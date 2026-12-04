@@ -22,7 +22,10 @@ export const EMOJI_CATEGORIES: EmojiCategoryMeta[] = [
 type RawEmoji = [string, string, string, string, EmojiCategory];
 
 const RAW_EMOJIS: RawEmoji[] = [
-  // Smileys & Emotion
+  // Android 16 (Unicode 16.0) & Unicode 15.1 Highlights + Smileys & Emotion
+  ['🫩', 'وجه مرهق بهالات تحت العين', 'face with bags under eyes', 'تعب ارهاق سهر اندرويد 16 android 16 unicode 16 exhausted tired bags', 'smileys'],
+  ['🙂‍↔️', 'هز الرأس رفضاً', 'head shaking horizontally', 'لا رفض نفي هز رأس android 15.1 no shake', 'smileys'],
+  ['🙂‍↕️', 'إيماء الرأس موافقة', 'head shaking vertically', 'نعم موافق ايماء رأس yes nod', 'smileys'],
   ['😀', 'وجه مبتسم', 'grinning face', 'ابتسامة سعيد فرح ضحك happy smile', 'smileys'],
   ['😃', 'ابتسامة عريضة', 'grinning big eyes', 'سعادة فرح مبسوط happy joy', 'smileys'],
   ['😄', 'ضحكة سعيدة', 'grinning smiling eyes', 'ضحك فرح سرور laugh happy', 'smileys'],
@@ -89,20 +92,34 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🥱', 'يتثاءب', 'yawning face', 'نعس ملل تثاؤب yawn sleepy', 'smileys'],
   ['🤒', 'مريض حرارة', 'thermometer sick', 'مرض تعب حمى sick fever', 'smileys'],
   ['😷', 'كمامة طبية', 'medical mask', 'كمامة صحة مرض طبيب mask', 'smileys'],
+  ['🤢', 'غثيان', 'nauseated face', 'مرض غثيان اشمئزاز sick gross', 'smileys'],
+  ['🤮', 'تقيؤ', 'vomiting face', 'مرض اشمئزاز sick', 'smileys'],
+  ['🤧', 'عطاس', 'sneezing face', 'برد زكام عطس sneeze cold', 'smileys'],
+  ['😵', 'دوار', 'dizzy face', 'دوخة صدمة dizzy', 'smileys'],
+  ['🤠', 'قبعة رعاة البقر', 'cowboy hat face', 'كابوي مرح cowboy', 'smileys'],
+  ['🥸', 'تنكر', 'disguised face', 'نظارة شارب تنكر incognito spy', 'smileys'],
   ['🥹', 'دموع التأثر', 'holding back tears', 'تأثر فرح شكر grateful tears', 'smileys'],
   ['🫠', 'يذوب خجلاً', 'melting face', 'ذوبان حر احراج melt', 'smileys'],
   ['🫡', 'تحية احترام', 'saluting face', 'تحية عسكرية احترام حاضر salute', 'smileys'],
   ['🫥', 'مختفي', 'dotted line face', 'اختفاء خجل invisible', 'smileys'],
   ['🫶', 'قلب باليدين', 'heart hands', 'قلب حب يدين دعم love', 'smileys'],
+  ['🤖', 'روبوت ذكاء اصطناعي', 'robot', 'روبوت الي تقنية ذكاء robot ai', 'smileys'],
+  ['👽', 'كائن فضائي', 'alien', 'فضاء كائن غريب alien ufo', 'smileys'],
+  ['👻', 'شبح', 'ghost', 'شبح رعب مزاح ghost', 'smileys'],
+  ['💀', 'جمجمة', 'skull', 'ضحك موت جمجمة skull dead lol', 'smileys'],
+  ['😈', 'مبتسم بقرون', 'smiling horns', 'شرير مزح devil', 'smileys'],
 
   // People & Gestures
   ['👋', 'تلويح سلام', 'waving hand', 'سلام مرحبا وداع اهلا hi hello bye', 'people'],
   ['🤚', 'يد مرفوعة', 'raised back hand', 'توقف يد hand stop', 'people'],
   ['✋', 'كف توقف', 'raised hand', 'قف سلام يد stop high five', 'people'],
+  ['🖖', 'تحية فولكان', 'vulcan salute', 'تحية يد اصابع vulcan', 'people'],
   ['👌', 'ممتاز تمام', 'ok hand', 'ممتاز مضبوط تمام ok perfect', 'people'],
   ['🤌', 'إشارة تركيز', 'pinched fingers', 'ماذا إشارة شوي wait italian', 'people'],
+  ['🤏', 'قليل جداً', 'pinching hand', 'صغير قليل شوي small tiny', 'people'],
   ['✌️', 'علامة النصر', 'victory peace', 'نصر سلام فوز peace victory', 'people'],
   ['🤞', 'أصابع متقاطعة', 'crossed fingers', 'حظ أمل دعاء luck hope', 'people'],
+  ['🫰', 'فرقعة أصابع قلب', 'hand index thumb crossed', 'حب مال قلب صغير snap love', 'people'],
   ['🤟', 'أحبك إشارة', 'love you gesture', 'حب موسيقى love rock', 'people'],
   ['🤙', 'اتصل بي', 'call me shaka', 'اتصال مكالمة تمام call shaka', 'people'],
   ['👈', 'إشارة لليسار', 'pointing left', 'يسار هنا انظر left', 'people'],
@@ -115,26 +132,40 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['👊', 'لكمة تحية', 'oncoming fist', 'تحية قبضة بوم fist bump', 'people'],
   ['👏', 'تصفيق', 'clapping hands', 'تصفيق برافو احسنت تشجيع clap bravo', 'people'],
   ['🙌', 'رفع اليدين فرحاً', 'raising hands', 'فرح حماس احتفال الحمد لله hooray', 'people'],
+  ['🤲', 'كفان مرفوعان للدعاء', 'palms up together', 'دعاء صلاة رجاء pray dua', 'people'],
   ['🤝', 'مصافحة اتفاق', 'handshake', 'اتفاق شراكة سلام مصافحة deal', 'people'],
   ['🙏', 'دعاء وشكر', 'folded hands', 'شكرا دعاء رجاء امين thanks please pray', 'people'],
   ['✍️', 'يد تكتب', 'writing hand', 'كتابة توقيع قلم write note', 'people'],
   ['💪', 'عضلة قوة', 'flexed biceps', 'قوة رياضة بطل نادي gym strong', 'people'],
   ['🧠', 'دماغ ذكاء', 'brain', 'عقل ذكاء تفكير دراسة brain smart', 'people'],
   ['👀', 'عيون تراقب', 'eyes', 'نظر مراقبة اهتمام look eyes', 'people'],
+  ['👁️', 'عين', 'eye', 'نظر عين رؤية eye', 'people'],
+  ['👂', 'أذن استماع', 'ear', 'سمع اذن صوت ear listen', 'people'],
   ['👶', 'طفل رضيع', 'baby', 'طفل مولود بيبي baby', 'people'],
   ['👦', 'ولد', 'boy', 'طفل ولد شاب boy', 'people'],
   ['👧', 'بنت', 'girl', 'بنت طفلة فتاة girl', 'people'],
   ['👨', 'رجل', 'man', 'رجل شاب أب man', 'people'],
   ['👩', 'امرأة', 'woman', 'امرأة سيدة أم woman', 'people'],
+  ['🧔', 'رجل ملتحي', 'bearded person', 'لحية رجل شاب beard', 'people'],
+  ['🧕', 'امرأة محجبة', 'woman with headscarf', 'حجاب امرأة عربية hijab', 'people'],
+  ['👮', 'شرطي', 'police officer', 'شرطة امن نظام police', 'people'],
   ['👨‍💻', 'مبرمج تقني', 'technologist', 'برمجة عمل لابتوب مطور developer code', 'people'],
   ['👩‍⚕️', 'طبيبة', 'doctor', 'طبيب صحة مستشفى doctor', 'people'],
   ['👨‍🏫', 'معلم', 'teacher', 'استاذ معلم دراسة تعليم teacher', 'people'],
   ['🏃', 'جري رياضة', 'running', 'جري ركض رياضة سرعة run sport', 'people'],
   ['🧘', 'تأمل استرخاء', 'meditation', 'هدوء يوغا راحة استرخاء yoga zen', 'people'],
+  ['🫂', 'عناق ومواساة', 'people hugging', 'حضن دعم صداقة hug care', 'people'],
 
-  // Animals & Nature
+  // Animals & Nature (Including Android 16 🪾 Leafless Tree & Unicode 15.1 🐦‍🔥 Phoenix)
+  ['🪾', 'شجرة بلا أوراق', 'leafless tree', 'شجرة جافة خريف شتاء اندرويد 16 android 16 leafless tree winter', 'nature'],
+  ['🐦‍🔥', 'طائر العنقاء', 'phoenix bird', 'عنقاء نار اسطورة تجدد phoenix fire bird', 'nature'],
   ['🐶', 'كلب', 'dog', 'كلب حيوان أليف dog puppy', 'nature'],
   ['🐱', 'قطة', 'cat', 'قطة بسة حيوان cat kitty', 'nature'],
+  ['🐭', 'فأر', 'mouse', 'فأر حيوان mouse', 'nature'],
+  ['🐰', 'أرنب', 'rabbit', 'ارنب لطيف حيوان rabbit bunny', 'nature'],
+  ['🦊', 'ثعلب', 'fox', 'ثعلب ذكاء طبيعة fox', 'nature'],
+  ['🐻', 'دب', 'bear', 'دب حيوان غابة bear', 'nature'],
+  ['🐼', 'باندا', 'panda', 'باندا لطيف حيوان panda', 'nature'],
   ['🦁', 'أسد', 'lion', 'اسد ملك شجاعة lion king', 'nature'],
   ['🐯', 'نمر', 'tiger', 'نمر قوة حيوان tiger', 'nature'],
   ['🐎', 'حصان خيل', 'horse', 'خيل حصان اصيل horse', 'nature'],
@@ -155,6 +186,7 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🌿', 'ورقة عشب', 'herb leaf', 'طبيعة اخضر نبات leaf green', 'nature'],
   ['🍀', 'برسيم حظ', 'four leaf clover', 'حظ طبيعة اخضر clover luck', 'nature'],
   ['🌴', 'نخلة', 'palm tree', 'نخلة تمر صيف شاطئ palm tree', 'nature'],
+  ['🌲', 'شجرة دائمة الخضرة', 'evergreen tree', 'شجرة غابة طبيعة tree forest', 'nature'],
   ['🌵', 'صبار', 'cactus', 'صحراء نبات صبار cactus', 'nature'],
   ['☀️', 'شمس ساطعة', 'sun', 'شمس صباح نهار دافئ صيف sun morning', 'nature'],
   ['🌤️', 'شمس وغيوم', 'sun behind cloud', 'جو طقس معتدل weather', 'nature'],
@@ -174,7 +206,10 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🌊', 'موج بحر', 'ocean wave', 'بحر موج صيف سفر sea wave', 'nature'],
   ['🌍', 'الكرة الأرضية', 'earth globe', 'عالم ارض كوكب بيئة world earth', 'nature'],
 
-  // Food & Drink
+  // Food & Drink (Including Android 16 🫜 Root Vegetable & Unicode 15.1 🍋‍🟩 🍄‍🟫)
+  ['🫜', 'خضار جذرية بنجر', 'root vegetable', 'بنجر لفت جزر خضار اندرويد 16 android 16 root vegetable beet turnip', 'food'],
+  ['🍋‍🟩', 'ليمون أخضر حامض', 'lime', 'ليمون اخضر لايم منعش lime green', 'food'],
+  ['🍄‍🟫', 'فطر بني', 'brown mushroom', 'فطر مشروم طعام mushroom brown', 'food'],
   ['🍎', 'تفاحة حمراء', 'red apple', 'تفاح فاكهة صحة فطور apple fruit', 'food'],
   ['🍏', 'تفاحة خضراء', 'green apple', 'تفاح فاكهة دايت apple', 'food'],
   ['🍊', 'برتقال', 'tangerine orange', 'برتقال عصير فيتامين فاكهة orange', 'food'],
@@ -185,6 +220,8 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🍓', 'فراولة', 'strawberry', 'فراولة توت احمر حلو strawberry', 'food'],
   ['🥭', 'مانجو', 'mango', 'مانجو عصير فاكهة mango', 'food'],
   ['🥑', 'أفوكادو', 'avocado', 'افوكادو صحي فطور avocado healthy', 'food'],
+  ['🍅', 'طماطم', 'tomato', 'طماطم خضار سلطة tomato', 'food'],
+  ['🥕', 'جزر', 'carrot', 'جزر خضار صحي carrot', 'food'],
   ['🥐', 'كرواسون', 'croissant', 'فطور قهوة مخبوزات croissant breakfast', 'food'],
   ['🍞', 'خبز', 'bread', 'خبز فطور طعام bread', 'food'],
   ['🧀', 'جبن', 'cheese', 'جبنة فطور بيتزا cheese', 'food'],
@@ -220,6 +257,8 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🥊', 'ملاكمة', 'boxing glove', 'ملاكمة قتال رياضة boxing', 'activities'],
   ['🏆', 'كأس الفوز', 'trophy', 'فوز بطولة كأس نجاح جائزة trophy win', 'activities'],
   ['🥇', 'ميدالية ذهبية', 'gold medal', 'اول فوز ذهب نجاح medal gold', 'activities'],
+  ['🥈', 'ميدالية فضية', 'silver medal', 'ثاني فضة فوز medal silver', 'activities'],
+  ['🥉', 'ميدالية برونزية', 'bronze medal', 'ثالث برونز فوز medal bronze', 'activities'],
   ['🎯', 'إصابة الهدف', 'bullseye target', 'هدف دقة نجاح خطة target goal', 'activities'],
   ['🎮', 'ألعاب فيديو', 'video game controller', 'قيمز بلايستيشن لعب تسلية game gaming', 'activities'],
   ['🎲', 'نرد لعبة', 'game die', 'نرد حظ لعبة طاولة dice game', 'activities'],
@@ -227,6 +266,7 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🎨', 'لوحة رسم ألوان', 'artist palette', 'رسم فن الوان تصميم ابداع art design', 'activities'],
   ['🎬', 'سينما أفلام', 'clapper board', 'فيلم سينما تصوير مونتاج movie film', 'activities'],
   ['🎵', 'نغمة موسيقية', 'musical note', 'موسيقى صوت لحن اغنية music note', 'activities'],
+  ['🎶', 'نغمات موسيقية', 'musical notes', 'موسيقى اغنية لحن music', 'activities'],
   ['🎧', 'سماعات', 'headphone', 'سماعة صوت موسيقى بودكاست headphones audio', 'activities'],
   ['🎤', 'ميكروفون غناء', 'microphone', 'مايك صوت تسجيل غناء mic', 'activities'],
   ['🎉', 'مفرقعات احتفال', 'party popper', 'مبروك حفل عيد نجاح تخرج party congrats', 'activities'],
@@ -262,7 +302,11 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🏕️', 'تخييم بر', 'camping', 'بر خيمة رحلة كشتة مخيم camp', 'travel'],
   ['🗼', 'برج معلم', 'tokyo tower', 'سياحة سفر برج tower', 'travel'],
 
-  // Objects & Tech
+  // Objects & Tech (Including Android 16 🫆 🪉 🪏 & Unicode 15.1 ⛓️‍💥)
+  ['🫆', 'بصمة إصبع', 'fingerprint', 'بصمة امان هوية اندرويد 16 android 16 fingerprint biometrics security', 'objects'],
+  ['🪉', 'آلة القيثارة الهارب', 'harp', 'قيثارة موسيقى عزف اندرويد 16 android 16 harp music instrument', 'objects'],
+  ['🪏', 'مجرفة حفر', 'shovel', 'مجرفة حفر زراعة بناء عمل اندرويد 16 android 16 shovel dig tool', 'objects'],
+  ['⛓️‍💥', 'سلسلة مكسورة تحرر', 'broken chain', 'سلسلة مكسورة حرية فك قيد broken chain freedom', 'objects'],
   ['📱', 'هاتف ذكي', 'mobile phone', 'جوال هاتف موبايل تواصل phone mobile', 'objects'],
   ['💻', 'لابتوب كمبيوتر', 'laptop', 'كمبيوتر برمجة عمل مكتب laptop computer', 'objects'],
   ['🖥️', 'شاشة مكتبية', 'desktop computer', 'شاشة كمبيوتر تصميم monitor', 'objects'],
@@ -301,8 +345,10 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['📢', 'مكبر صوت إعلان', 'loudspeaker', 'اعلان تنويه خبر صوت announce', 'objects'],
   ['🗑️', 'سلة مهملات حذف', 'wastebasket trash', 'حذف مسح سلة delete trash', 'objects'],
 
-  // Symbols & Hearts
+  // Symbols & Hearts (Including Android 16 🫟 Splatter)
+  ['🫟', 'بقعة طلاء متناثرة', 'splatter', 'طلاء الوان فوضى رسم اندرويد 16 android 16 splatter paint splash', 'symbols'],
   ['❤️', 'قلب أحمر', 'red heart', 'قلب حب عشق احمر مودة heart love red', 'symbols'],
+  ['🩷', 'قلب وردي', 'pink heart', 'قلب وردي حب كيوت heart pink', 'symbols'],
   ['🧡', 'قلب برتقالي', 'orange heart', 'قلب برتقالي دفء heart orange', 'symbols'],
   ['💛', 'قلب أصفر', 'yellow heart', 'قلب اصفر صداقة سعادة heart yellow', 'symbols'],
   ['💚', 'قلب أخضر', 'green heart', 'قلب اخضر السعودية طبيعة heart green', 'symbols'],
@@ -310,6 +356,7 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🩵', 'قلب سماوي', 'light blue heart', 'قلب سماوي لطيف heart cyan', 'symbols'],
   ['💜', 'قلب بنفسجي', 'purple heart', 'قلب بنفسجي فخم heart purple', 'symbols'],
   ['🖤', 'قلب أسود', 'black heart', 'قلب اسود فخم هيبة heart black', 'symbols'],
+  ['🩶', 'قلب رمادي', 'grey heart', 'قلب رمادي هادئ heart grey', 'symbols'],
   ['🤍', 'قلب أبيض', 'white heart', 'قلب ابيض نقاء سلام heart white', 'symbols'],
   ['🤎', 'قلب بني', 'brown heart', 'قلب بني قهوة heart brown', 'symbols'],
   ['💖', 'قلب متلألئ', 'sparkling heart', 'قلب لامع حب heart sparkle', 'symbols'],
@@ -333,7 +380,7 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🟢', 'دائرة خضراء', 'green circle', 'دائرة اخضر متاح صح green', 'symbols'],
   ['🔴', 'دائرة حمراء', 'red circle', 'دائرة احمر تسجيل تنبيه red', 'symbols'],
 
-  // Flags
+  // Flags (Including Android 16 🇨🇶 Flag: Sark)
   ['🇸🇦', 'السعودية', 'saudi arabia', 'السعودية الرياض علم وطن saudi ksa', 'flags'],
   ['🇦🇪', 'الإمارات', 'uae emirates', 'الامارات دبي ابوظبي علم uae', 'flags'],
   ['🇰🇼', 'الكويت', 'kuwait', 'الكويت علم kuwait', 'flags'],
@@ -369,6 +416,7 @@ const RAW_EMOJIS: RawEmoji[] = [
   ['🇨🇦', 'كندا', 'canada', 'كندا علم canada', 'flags'],
   ['🇧🇷', 'البرازيل', 'brazil', 'البرازيل علم brazil', 'flags'],
   ['🇦🇺', 'أستراليا', 'australia', 'استراليا علم australia', 'flags'],
+  ['🇨🇶', 'علم سارك (أندرويد 16)', 'flag sark', 'علم سارك اندرويد 16 android 16 sark flag', 'flags'],
   ['🏁', 'علم السباق', 'chequered flag', 'سباق نهاية فوز race flag', 'flags'],
   ['🏳️', 'علم أبيض', 'white flag', 'سلام علم ابيض white flag', 'flags'],
   ['🏴', 'علم أسود', 'black flag', 'علم اسود black flag', 'flags'],
@@ -384,40 +432,47 @@ export const EMOJI_DATABASE: EmojiEntry[] = RAW_EMOJIS.map(
   })
 );
 
+export type SymbolGroupId =
+  | 'punctuation'
+  | 'math'
+  | 'superscripts'
+  | 'currency'
+  | 'arrows'
+  | 'shapes'
+  | 'enclosed'
+  | 'tech';
+
 export interface SymbolGroup {
-  id:
-    | 'punctuation'
-    | 'math'
-    | 'superscripts'
-    | 'currency'
-    | 'arrows'
-    | 'shapes'
-    | 'enclosed'
-    | 'tech';
+  id: SymbolGroupId;
   labelAr: string;
   symbols: string[];
 }
 
+// أكثر من 400 رمز Unicode منظم في 8 تبويبات منطقية (زخارف، رياضيات، أسس وكسور، عملات، أسهم، أشكال، محاطة، تقنية)
 export const ALL_SYMBOL_GROUPS: SymbolGroup[] = [
   {
     id: 'punctuation',
     labelAr: 'زخارف وترقيم',
     symbols: [
-      '،', '؛', '؟', '!', '…', '«', '»', '‹', '›', '﴿', '﴾', 'ـ', '﷽', 'ﷻ', 'ﷺ',
-      '۞', '۝', '؏', '•', '·', '‣', '※', '★', '☆', '✦', '✧', '✯', '✿', '❀',
-      '❁', '❦', '❧', '♥', '❥', '♠', '♣', '♦', '✓', '✔', '✕', '✖', '©', '®',
-      '™', '°', '§', '¶', '†', '‡', '№', '⁂',
+      '،', '؛', '؟', '!', '…', '«', '»', '‹', '›', '﴿', '﴾', 'ـ', '۞', '۝', '؏',
+      '﷽', 'ﷻ', 'ﷺ',
+      '•', '·', '‣', '※', '★', '☆', '✦', '✧', '✯', '✰', '✪', '✫', '✬', '✭', '✮',
+      '✿', '❀', '❁', '❂', '❃', '❄', '❅', '❆', '❦', '❧', '♥', '♡', '❥', '❣',
+      '♠', '♤', '♣', '♧', '♦', '♢', '✓', '✔', '✕', '✖', '✗', '✘', '©', '®', '™',
+      '°', '§', '¶', '†', '‡', '№', '⁂', '⁎', '⁑', '„', '“', '”', '‘', '’',
     ],
   },
   {
     id: 'math',
     labelAr: 'رياضيات ومنطق',
     symbols: [
-      '+', '−', '×', '÷', '=', '≠', '≈', '≡', '≢', '<', '>', '≤', '≥', '≪', '≫',
-      '±', '∓', '∞', '√', '∛', '∜', '%', '‰', '‱', '∑', '∏', '∫', '∬', '∮',
-      '∂', '∆', '∇', '∈', '∉', '∋', '⊂', '⊃', '⊆', '⊇', '∪', '∩', '∀', '∃',
-      '∄', '∴', '∵', '∅', '⊕', '⊗', '⊙', 'ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ', 'π', 'θ',
-      'α', 'β', 'γ', 'δ', 'λ', 'μ', 'σ', 'Ω',
+      '+', '−', '×', '÷', '=', '≠', '≈', '≃', '≅', '≡', '≢', '<', '>', '≤', '≥',
+      '≪', '≫', '±', '∓', '∞', '√', '∛', '∜', '%', '‰', '‱', '∑', '∏', '∐',
+      '∫', '∬', '∭', '∮', '∯', '∂', '∆', '∇', '∈', '∉', '∋', '∌', '⊂', '⊃',
+      '⊄', '⊅', '⊆', '⊇', '∪', '∩', '∀', '∃', '∄', '∴', '∵', '∅', '⊕', '⊖',
+      '⊗', '⊘', '⊙', '∧', '∨', '¬', '⊢', '⊨', '∝', '∠', '∟', '∥', '∦', '⊥',
+      'ℕ', 'ℤ', 'ℚ', 'ℝ', 'ℂ', 'ℙ', 'π', 'θ', 'α', 'β', 'γ', 'δ', 'ε', 'λ',
+      'μ', 'σ', 'φ', 'ψ', 'ω', 'Ω', 'Σ', 'Π', 'Δ',
     ],
   },
   {
@@ -425,9 +480,10 @@ export const ALL_SYMBOL_GROUPS: SymbolGroup[] = [
     labelAr: 'أسس وكسور',
     symbols: [
       '⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹', '⁺', '⁻', '⁼', '⁽', '⁾',
-      'ⁿ', 'ⁱ', '₀', '₁', '₂', '₃', '₄', '₅', '₆', '₇', '₈', '₉', '₊', '₋',
-      '₌', '₍', '₎', '½', '⅓', '⅔', '¼', '¾', '⅕', '⅖', '⅗', '⅘', '⅙', '⅚',
-      '⅛', '⅜', '⅝', '⅞',
+      'ⁿ', 'ⁱ', 'ᵃ', 'ᵇ', 'ᶜ', 'ᵈ', 'ᵉ', 'ˣ', 'ʸ', '₀', '₁', '₂', '₃', '₄', '₅',
+      '₆', '₇', '₈', '₉', '₊', '₋', '₌', '₍', '₎', '½', '⅓', '⅔', '¼', '¾', '⅕',
+      '⅖', '⅗', '⅘', '⅙', '⅚', '⅐', '⅛', '⅜', '⅝', '⅞', '⅑', '⅒', '↉', 'Ⅰ', 'Ⅱ',
+      'Ⅲ', 'Ⅳ', 'Ⅴ', 'Ⅵ', 'Ⅶ', 'Ⅷ', 'Ⅸ', 'Ⅹ', 'Ⅼ', 'Ⅽ', 'Ⅾ', 'Ⅿ',
     ],
   },
   {
@@ -436,7 +492,8 @@ export const ALL_SYMBOL_GROUPS: SymbolGroup[] = [
     symbols: [
       '﷼', '$', '€', '£', '¥', '₿', '¢', '₹', '₩', '₺', '₽', '₫', '฿', '₴',
       '₦', '₱', '₪', '₳', '₵', '₭', '₮', '₲', '₡', '₢', '₣', '₤', '₥', '₧',
-      'د.إ', 'د.ك', 'ر.س', 'ر.ق', 'ج.م', 'د.أ',
+      '₯', '₰', '₲', '₷', '₸', '₹', '₺', '₻', '₼', '₾', '₿',
+      'ر.س', 'د.إ', 'د.ك', 'ر.ق', 'ج.م', 'د.أ', 'د.ب', 'ر.ع',
     ],
   },
   {
@@ -445,38 +502,47 @@ export const ALL_SYMBOL_GROUPS: SymbolGroup[] = [
     symbols: [
       '←', '→', '↑', '↓', '↔', '↕', '↖', '↗', '↘', '↙', '↩', '↪', '↺', '↻',
       '⇄', '⇆', '⇈', '⇊', '⇇', '⇉', '⟵', '⟶', '⟷', '⟹', '⟸', '⟺', '⇐', '⇒',
-      '⇑', '⇓', '⇔', '↦', '⇝', '➔', '➜', '➤', '➥', '➦', '➧', '➨', '▶', '◀',
-      '▲', '▼', '▷', '◁', '☞', '☛', '☜', '☝', '☟',
+      '⇑', '⇓', '⇔', '⇕', '⇖', '⇗', '⇘', '⇙', '↦', '↤', '↥', '↧', '⇝', '⇜',
+      '➔', '➜', '➞', '➔', '➤', '➥', '➦', '➧', '➨', '➩', '➪', '▶', '◀', '▲',
+      '▼', '▷', '◁', '△', '▽', '☞', '☛', '☜', '☝', '☟', '⤴', '⤵',
     ],
   },
   {
     id: 'shapes',
     labelAr: 'أشكال وجداول',
     symbols: [
-      '■', '□', '▪', '▫', '●', '○', '◎', '◉', '◆', '◇', '◈', '❖', '▲', '△',
-      '▼', '▽', '◀', '◁', '▶', '▷', '█', '▓', '▒', '░', '▀', '▄', '▌', '▐',
-      '─', '│', '┌', '┐', '└', '┘', '├', '┤', '┬', '┴', '┼', '═', '║', '╔',
-      '╗', '╚', '╝', '╠', '╣', '╦', '╩', '╬',
+      '■', '□', '▪', '▫', '▬', '▭', '▮', '▯', '●', '○', '◎', '◉', '◌', '◍',
+      '◆', '◇', '◈', '❖', '▲', '△', '▴', '▵', '▼', '▽', '▾', '▿', '◀', '◁',
+      '▶', '▷', '█', '▓', '▒', '░', '▀', '▄', '▌', '▐', '─', '━', '│', '┃',
+      '┌', '┐', '└', '┘', '├', '┤', '┬', '┴', '┼', '═', '║', '╔', '╗', '╚',
+      '╝', '╠', '╣', '╦', '╩', '╬', '╭', '╮', '╯', '╰',
     ],
   },
   {
     id: 'enclosed',
     labelAr: 'أرقام وحروف محاطة',
     symbols: [
-      '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬', '⑭',
-      '⑮', '⑯', '⑰', '⑱', '⑲', '⑳', '❶', '❷', '❸', '❹', '❺', '❻', '❼', '❽',
-      '❾', '❿', 'Ⓐ', 'Ⓑ', 'Ⓒ', 'Ⓓ', 'Ⓔ', 'Ⓕ', 'Ⓖ', 'Ⓗ', 'Ⓘ', 'Ⓙ', 'ⓐ', 'ⓑ',
-      'ⓒ', 'ⓓ', 'ⓔ', 'ⓕ', '🅐', '🅑', '🅒', '🅓', '🅔', '🅕',
+      '⓪', '①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫', '⑬',
+      '⑭', '⑮', '⑯', '⑰', '⑱', '⑲', '⑳', '❶', '❷', '❸', '❹', '❺', '❻', '❼',
+      '❽', '❾', '❿', 'Ⓐ', 'Ⓑ', 'Ⓒ', 'Ⓓ', 'Ⓔ', 'Ⓕ', 'Ⓖ', 'Ⓗ', 'Ⓘ', 'Ⓙ', 'Ⓚ',
+      'Ⓛ', 'Ⓜ', 'Ⓝ', 'Ⓞ', 'Ⓟ', 'Ⓠ', 'Ⓡ', 'Ⓢ', 'Ⓣ', 'ⓐ', 'ⓑ', 'ⓒ', 'ⓓ', 'ⓔ',
+      'ⓕ', 'ⓖ', 'ⓗ', 'ⓘ', 'ⓙ', '🅐', '🅑', '🅒', '🅓', '🅔', '🅕', '🅖', '🅗', '🅘',
     ],
   },
   {
     id: 'tech',
     labelAr: 'أقواس وتقنية',
     symbols: [
-      '(', ')', '[', ']', '{', '}', '<', '>', '/', '\\', '|', '~', '`', '^',
-      '&', '#', '@', '_', '*', ':', ';', '"', "'", '¿', '¡', '⌘', '⌥', '⇧',
-      '⌃', '⏎', '⌫', '⏏', '☎', '✂', '✈', '☀', '☁', '☂', '☃', '♫', '♪', '♬',
-      '♭', '♯', '⚡', '⚖', '⚙', '⚛',
+      '(', ')', '[', ']', '{', '}', '<', '>', '⟨', '⟩', '⟪', '⟫', '「', '」', '『', '』',
+      '/', '\\', '|', '~', '`', '^', '&', '#', '@', '_', '*', ':', ';', '"', "'",
+      '¿', '¡', '⌘', '⌥', '⇧', '⌃', '⏎', '⌫', '⌦', '⌤', '⏏', '⏻', '⏼', '⏽',
+      '☎', '☏', '✂', '✈', '✉', '✎', '✏', '☀', '☁', '☂', '☃', '☄', '♫', '♪',
+      '♬', '♩', '♭', '♮', '♯', '⚡', '⚖', '⚙', '⚛', '⚜', '⚠',
     ],
   },
 ];
+
+export const TOTAL_SYMBOLS_COUNT = ALL_SYMBOL_GROUPS.reduce(
+  (acc, group) => acc + group.symbols.length,
+  0
+);

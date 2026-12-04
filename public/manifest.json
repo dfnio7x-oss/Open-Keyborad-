@@ -1,7 +1,7 @@
 {
-  "name": "إعدادات لوحة المفاتيح",
-  "short_name": "لوحة المفاتيح",
-  "description": "لوحة مفاتيح ذكية شاملة مع شاشة إعدادات منظمة وتخصيص كامل للمظهر واللغات.",
+  "name": "Open-Keybord",
+  "short_name": "Open-Keybord",
+  "description": "Open-Keybord — لوحة مفاتيح ذكية بالعربية والإنجليزية مع إعدادات منظمة، أشكال زجاجية ومخصصة، حافظة، ورموز وإيموجي شاملة.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -12,10 +12,15 @@
   "theme_color": "#007AFF",
   "icons": [
     {
+      "src": "/src/assets/images/open_keybord_icon_1796381259096.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/svg+xml"
     }
   ]
 }

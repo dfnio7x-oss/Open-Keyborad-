@@ -172,13 +172,22 @@ class MyKeyboardService : InputMethodService() {
                 orientation = LinearLayout.HORIZONTAL
             }
             for (symbol in row) {
+                val isWideCalligraphy = symbol == "﷽" || symbol == "ﷻ" || symbol == "ﷺ" || symbol.length >= 3
                 val keyBtn = Button(this).apply {
                     text = symbol
-                    textSize = 17f
+                    isAllCaps = false
+                    textSize = if (symbol == "﷽") 13f else if (isWideCalligraphy) 14f else 17f
                     setTextColor(Color.BLACK)
                     setBackgroundColor(Color.WHITE)
-                    val params = LinearLayout.LayoutParams(120, 110).apply {
+                    setPadding(24, 8, 24, 8)
+                    val params = LinearLayout.LayoutParams(
+                        if (isWideCalligraphy) LinearLayout.LayoutParams.WRAP_CONTENT else 120,
+                        110
+                    ).apply {
                         setMargins(4, 4, 4, 4)
+                    }
+                    if (isWideCalligraphy) {
+                        minWidth = if (symbol == "﷽") 320 else 200
                     }
                     layoutParams = params
                     setOnClickListener {

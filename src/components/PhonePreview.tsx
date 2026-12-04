@@ -78,15 +78,32 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
     setDraft('');
   };
 
-  const handleCopyDraft = () => {
-    const valueToCopy = draft.trim() || messages[messages.length - 1]?.text || '';
-    if (!valueToCopy) return;
-    onCopyToClipboard(valueToCopy);
+  const copyValueToClipboard = (valueToCopy: string) => {
+    const clean = valueToCopy.trim();
+    if (!clean) return;
+    onCopyToClipboard(clean);
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(valueToCopy).catch(() => {});
+      navigator.clipboard.writeText(clean).catch(() => {});
     }
     setCopiedNotice(true);
     window.setTimeout(() => setCopiedNotice(false), 1400);
+  };
+
+  const handleCopyDraft = () => {
+    const valueToCopy = draft.trim() || messages[messages.length - 1]?.text || '';
+    copyValueToClipboard(valueToCopy);
+  };
+
+  const handleInputCopyOrCut = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const start = input.selectionStart ?? 0;
+    const end = input.selectionEnd ?? 0;
+    const selected = start !== end ? input.value.slice(start, end) : input.value;
+    if (selected.trim()) {
+      onCopyToClipboard(selected.trim());
+      setCopiedNotice(true);
+      window.setTimeout(() => setCopiedNotice(false), 1400);
+    }
   };
 
   return (
@@ -133,10 +150,10 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             </button>
           )}
           <div>
-            <div className="text-[14px] font-semibold leading-tight">تجربة الكيبورد المباشرة</div>
+            <div className="text-[14px] font-semibold leading-tight">Open-Keybord · تجربة مباشرة</div>
             <div className="text-[11px] opacity-60">
               {settings.simultaneousMultilingual && settings.enabledLanguages.length > 1
-                ? 'وضع تعدد اللغات نشط'
+                ? 'وضع تعدد اللغات نشط (عربي + إنجليزي)'
                 : 'معاينة فورية'}
             </div>
           </div>
@@ -164,7 +181,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
           <button
             type="button"
             onClick={handleCopyDraft}
-            title="نسخ إلى الحافظة"
+            title="نسخ النص إلى الحافظة"
             className="flex h-8 w-8 items-center justify-center rounded-full bg-black/5 opacity-80 hover:opacity-100 dark:bg-white/10"
             aria-label="نسخ إلى الحافظة"
           >
@@ -193,17 +210,27 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       >
         {copiedNotice && (
           <div className="self-center rounded-full bg-black/75 px-3 py-1 text-[11px] text-white dark:bg-white/20">
-            تم النسخ إلى سجل الحافظة
+            تم النسخ وحفظه في الحافظة
           </div>
         )}
         {messages.map((msg) => (
-          <div
-            key={msg.id}
-            dir="auto"
-            className="max-w-[85%] self-start rounded-[18px] rounded-br-[4px] px-3.5 py-2 text-[14px] leading-relaxed text-white shadow-xs"
-            style={{ backgroundColor: accentHex }}
-          >
-            <p>{msg.text}</p>
+          <div key={msg.id} className="group flex items-end gap-1.5 self-start max-w-[92%]">
+            <div
+              dir="auto"
+              className="rounded-[18px] rounded-br-[4px] px-3.5 py-2 text-[14px] leading-relaxed text-white shadow-xs"
+              style={{ backgroundColor: accentHex }}
+            >
+              <p>{msg.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => copyValueToClipboard(msg.text)}
+              title="نسخ هذه الرسالة للحافظة"
+              aria-label="نسخ الرسالة"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/6 text-current opacity-65 transition-opacity hover:opacity-100 dark:bg-white/10"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </button>
           </div>
         ))}
       </div>
@@ -226,6 +253,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             dir="auto"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            onCopy={handleInputCopyOrCut}
+            onCut={handleInputCopyOrCut}
             placeholder={
               isSensitiveField
                 ? 'حقل كلمة مرور محمي...'

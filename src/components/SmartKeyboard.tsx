@@ -25,12 +25,11 @@ import {
   KEYBOARD_THEMES,
   LANGUAGE_META,
   LANGUAGE_ROWS,
-  NUMBER_ROWS_ARABIC_INDIC,
-  NUMBER_ROWS_WESTERN,
+  NUMBER_ROWS_ARABIC,
+  NUMBER_ROWS_INDIC,
   SYMBOL_ROWS,
 } from '../data/dictionaries';
 import {
-  ALL_SYMBOL_GROUPS,
   EMOJI_CATEGORIES,
   EMOJI_DATABASE,
 } from '../data/emojisAndSymbols';
@@ -46,6 +45,7 @@ import {
 } from '../types/keyboard';
 import { playKeySound, triggerHapticFeedback } from '../utils/soundHaptics';
 import { decodeSwipePath, getPredictions } from '../utils/textEngine';
+import { SymbolsGrid } from './SymbolsGrid';
 
 interface SmartKeyboardProps {
   text: string;
@@ -121,8 +121,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
   const [dictationInterim, setDictationInterim] = useState('');
   const [dictationError, setDictationError] = useState<string | null>(null);
   const recognitionRef = useRef<unknown>(null);
-
-  const [symbolGroupId, setSymbolGroupId] = useState<typeof ALL_SYMBOL_GROUPS[number]['id']>('punctuation');
+  const [clipCopiedToast, setClipCopiedToast] = useState(false);
 
   useEffect(() => {
     if (!settings.enabledLanguages.includes(activeLang)) {
@@ -590,9 +589,9 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
 
   const letterRows = useMemo(() => {
     if (layer === 'numbers') {
-      return settings.numeralStyle === 'arabic-indic'
-        ? NUMBER_ROWS_ARABIC_INDIC
-        : NUMBER_ROWS_WESTERN;
+      return settings.numeralStyle === 'indic'
+        ? NUMBER_ROWS_INDIC
+        : NUMBER_ROWS_ARABIC;
     }
     if (layer === 'symbols') {
       return SYMBOL_ROWS;
@@ -602,9 +601,9 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
 
   const optionalNumRow = useMemo(() => {
     if (!settings.showNumberRow || layer !== 'letters') return null;
-    return settings.numeralStyle === 'arabic-indic'
-      ? NUMBER_ROWS_ARABIC_INDIC[0]
-      : NUMBER_ROWS_WESTERN[0];
+    return settings.numeralStyle === 'indic'
+      ? NUMBER_ROWS_INDIC[0]
+      : NUMBER_ROWS_ARABIC[0];
   }, [settings.showNumberRow, layer, settings.numeralStyle]);
 
   const filteredEmojis = useMemo(() => {
@@ -1005,8 +1004,8 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                     type="text"
                     value={emojiQuery}
                     onChange={(e) => setEmojiQuery(e.target.value)}
-                    placeholder="بحث في 320+ إيموجي (قلب، علم، ضحك، coffee...)"
-                    className="w-full bg-transparent text-[13.5px] focus:outline-none"
+                    placeholder={`بحث في ${EMOJI_DATABASE.length}+ إيموجي وأندرويد 16 (قلب، علم، ضحك...)`}
+                    className="w-full bg-transparent text-[13px] focus:outline-none"
                     style={{ color: theme.keyText }}
                     autoFocus
                   />
@@ -1043,13 +1042,13 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                     لا توجد نتائج مطابقة لـ "{emojiQuery}"
                   </div>
                 ) : (
-                  <div className="grid grid-cols-8 gap-1">
+                  <div className="emoji-font grid grid-cols-8 gap-1">
                     {filteredEmojis.map((em) => (
                       <button
                         key={`${em.category}-${em.char}`}
                         type="button"
                         onClick={() => handleSelectEmoji(em.char)}
-                        title={em.nameAr}
+                        title={`${em.nameAr} (${em.nameEn})`}
                         className="flex h-9 items-center justify-center rounded-lg text-[23px] transition-transform active:scale-125"
                       >
                         {em.char}
@@ -1128,13 +1127,19 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        onCopyToClipboard(text.trim());
+                        const val = text.trim();
+                        onCopyToClipboard(val);
+                        if (navigator.clipboard?.writeText) {
+                          navigator.clipboard.writeText(val).catch(() => {});
+                        }
                         triggerFeedback('modifier');
+                        setClipCopiedToast(true);
+                        window.setTimeout(() => setClipCopiedToast(false), 1200);
                       }}
                       className="rounded-[8px] px-2.5 py-1 text-[12px] font-medium text-white"
                       style={{ backgroundColor: accentHex }}
                     >
-                      + نسخ الحالي
+                      {clipCopiedToast ? '✓ تم النسخ' : '+ نسخ الحالي'}
                     </button>
                   )}
                   <button
@@ -1280,73 +1285,21 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
             </div>
           )}
 
-          {/* DRAWER: ALL UNICODE SYMBOLS (8 Groups) */}
+          {/* DRAWER: ALL UNICODE SYMBOLS (Dedicated SymbolsGrid Component) */}
           {drawer === 'symbols' && (
-            <div
-              dir="rtl"
-              className="flex flex-col px-2.5 pt-2 pb-1.5"
-              style={{
-                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
-                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
+            <SymbolsGrid
+              theme={theme}
+              accentHex={accentHex}
+              isGlass={isGlass}
+              heightPx={Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}
+              getKeyVisualStyle={getKeyVisualStyle}
+              onInsertSymbol={(sym) => {
+                triggerFeedback('char');
+                onChangeText(text + sym);
               }}
-            >
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div className="kb-scroll flex flex-1 items-center gap-1 overflow-x-auto pb-0.5">
-                  {ALL_SYMBOL_GROUPS.map((group) => {
-                    const active = symbolGroupId === group.id;
-                    return (
-                      <button
-                        key={group.id}
-                        type="button"
-                        onClick={() => {
-                          triggerFeedback('modifier');
-                          setSymbolGroupId(group.id);
-                        }}
-                        className="shrink-0 rounded-[8px] px-2.5 py-1 text-[12px] font-medium transition-colors"
-                        style={{
-                          backgroundColor: active ? accentHex : theme.drawerCardBg,
-                          color: active ? '#FFFFFF' : theme.keyText,
-                        }}
-                      >
-                        {group.labelAr}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawer('none')}
-                  className="shrink-0 rounded-[8px] px-2.5 py-1 text-[12px] font-medium"
-                  style={{
-                    backgroundColor: theme.specialKeyBg,
-                    color: theme.specialKeyText,
-                  }}
-                >
-                  تم
-                </button>
-              </div>
-
-              <div className="kb-scroll flex-1 overflow-y-auto">
-                <div className="grid grid-cols-7 gap-1.5">
-                  {(
-                    ALL_SYMBOL_GROUPS.find((g) => g.id === symbolGroupId)?.symbols || []
-                  ).map((sym, idx) => (
-                    <button
-                      key={`${sym}-${idx}`}
-                      type="button"
-                      onClick={() => {
-                        triggerFeedback('char');
-                        onChangeText(text + sym);
-                      }}
-                      style={getKeyVisualStyle('char', false)}
-                      className="flex h-10 items-center justify-center text-[17px] font-normal active:opacity-70"
-                    >
-                      {sym}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
+              onClose={() => setDrawer('none')}
+              onTabFeedback={() => triggerFeedback('modifier')}
+            />
           )}
 
           {/* DRAWER: QUICK NUMPAD */}
@@ -1360,7 +1313,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
               }}
             >
               <div className="grid flex-1 grid-cols-4 gap-1.5">
-                {(settings.numeralStyle === 'arabic-indic'
+                {(settings.numeralStyle === 'indic'
                   ? ['١', '٢', '٣', '+', '٤', '٥', '٦', '-', '٧', '٨', '٩', '*', '،', '٠', '.', '⌫']
                   : ['1', '2', '3', '+', '4', '5', '6', '-', '7', '8', '9', '*', ',', '0', '.', '⌫']
                 ).map((item) => {

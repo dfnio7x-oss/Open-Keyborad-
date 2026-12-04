@@ -97,6 +97,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   const [newReplacement, setNewReplacement] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [diagStatus, setDiagStatus] = useState<string | null>(null);
+  const [iconError, setIconError] = useState(false);
 
   const learnedList = Object.entries(learnedWords).sort(
     ([, a], [, b]) => b.count - a.count
@@ -148,8 +149,8 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   );
 
   const numeralOptions: DropdownOption<NumeralStyle>[] = [
-    { value: 'western', label: 'أرقام غربية (1 2 3)' },
-    { value: 'arabic-indic', label: 'أرقام عربية (١ ٢ ٣)' },
+    { value: 'arabic', label: 'أرقام عربية (1 2 3)' },
+    { value: 'indic', label: 'أرقام هندية (١ ٢ ٣)' },
   ];
 
   const toggleLanguage = (code: LanguageCode) => {
@@ -680,7 +681,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
     );
   }
 
-  // SUB-PAGE 3: اللغات والتخطيطات (12 Languages)
+  // SUB-PAGE 3: اللغات والتخطيطات (العربية والإنجليزية)
   if (page === 'languages') {
     return (
       <div className="flex flex-col pb-12">
@@ -1076,13 +1077,6 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
 
   // SUB-PAGE 7: حل المشاكل والتشخيص (Troubleshooting)
   if (page === 'troubleshoot') {
-    const speechSupported =
-      typeof window !== 'undefined' &&
-      Boolean(
-        (window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition ||
-          (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition
-      );
-
     return (
       <div className="flex flex-col pb-12">
         <SubHeader title="حل المشاكل والتشخيص" />
@@ -1161,53 +1155,38 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
               </button>
             </div>
           </section>
-
-          <section>
-            <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              فحص التوافق والحلول الشائعة
-            </h3>
-            <div className="divide-y divide-[var(--kb-separator)] rounded-[12px] bg-[var(--kb-card-bg)] text-[14px]">
-              <div className="flex items-center justify-between px-4 py-3">
-                <span>دعم الإملاء الصوتي (Speech API)</span>
-                <span className={speechSupported ? 'font-medium text-[#34C759]' : 'text-[#FF9500]'}>
-                  {speechSupported ? 'مدعوم' : 'وضع الجمل السريعة'}
-                </span>
-              </div>
-              <div className="space-y-1.5 px-4 py-3">
-                <div className="font-medium text-black dark:text-white">
-                  عدم ظهور الكيبورد في قائمة النظام (أندرويد):
-                </div>
-                <p className="text-[13px] leading-relaxed text-[var(--kb-secondary-label)]">
-                  اذهب إلى إعدادات الهاتف &gt; النظام &gt; اللغات والإدخال &gt; لوحة المفاتيح على الشاشة &gt; إدارة لوحات المفاتيح، وقم بتفعيل «لوحة المفاتيح الذكية».
-                </p>
-              </div>
-              <div className="space-y-1.5 px-4 py-3">
-                <div className="font-medium text-black dark:text-white">
-                  تحذير الحماية عند تثبيت APK خارج المتجر:
-                </div>
-                <p className="text-[13px] leading-relaxed text-[var(--kb-secondary-label)]">
-                  تأكد من توقيع التطبيق بشهادة Release دائمة بدلاً من Debug، واستخدام رابط HTTPS فقط دون أذونات غير مطلوبة.
-                </p>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
     );
   }
 
-  // ROOT SETTINGS CATEGORY MENU (Organized categories — tap a category to reveal its options!)
+  // ROOT SETTINGS CATEGORY MENU
   return (
     <div className="flex flex-col pb-12">
       <header className="sticky top-0 z-20 border-b border-[var(--kb-separator)] bg-[#F2F2F7]/90 px-4 pt-4 pb-3 backdrop-blur-xl dark:bg-black/90">
         <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-[28px] font-bold tracking-tight text-black dark:text-white sm:text-[32px]">
-              إعدادات الكيبورد
-            </h1>
-            <p className="mt-0.5 text-[13px] text-[var(--kb-secondary-label)]">
-              اختر قسماً للتخصيص والتحكم الكامل
-            </p>
+          <div className="flex items-center gap-3">
+            {!iconError ? (
+              <img
+                src="/src/assets/images/open_keybord_icon_1796381259096.jpg"
+                alt="شعار Open-Keybord"
+                referrerPolicy="no-referrer"
+                onError={() => setIconError(true)}
+                className="h-12 w-12 shrink-0 rounded-[14px] object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#007AFF] text-white shadow-xs">
+                <Keyboard className="h-6 w-6" />
+              </div>
+            )}
+            <div>
+              <h1 dir="ltr" className="text-right text-[24px] font-bold tracking-tight text-black dark:text-white sm:text-[28px]">
+                Open-Keybord
+              </h1>
+              <p className="mt-0.5 text-[12.5px] text-[var(--kb-secondary-label)]">
+                إعدادات لوحة المفاتيح · اختر قسماً للتخصيص
+              </p>
+            </div>
           </div>
           {onOpenMobileKeyboard && (
             <button
@@ -1264,7 +1243,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     اللغات والتخطيطات
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)] tabular-nums">
-                    مفعّل {settings.enabledLanguages.length} لغات · الأساسية {LANGUAGE_META[settings.primaryLanguage].nameAr}
+                    مفعّل {settings.enabledLanguages.length === 1 ? 'لغة واحدة' : 'لغتين'} · الأساسية {LANGUAGE_META[settings.primaryLanguage]?.nameAr || 'العربية'}
                   </div>
                 </div>
               </div>

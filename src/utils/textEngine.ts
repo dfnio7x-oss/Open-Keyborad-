@@ -45,13 +45,8 @@ export function editDistance(a: string, b: string): number {
 }
 
 export function detectWordLanguage(word: string, fallback: LanguageCode): LanguageCode {
-  if (/[\u0600-\u06FF]/.test(word)) {
-    return fallback === 'fa' || fallback === 'ur' ? fallback : 'ar';
-  }
-  if (/[\u0400-\u04FF]/.test(word)) return 'ru';
-  if (/[a-zA-Z]/.test(word)) {
-    return LANGUAGE_META[fallback].isRtlScript || fallback === 'ru' ? 'en' : fallback;
-  }
+  if (/[\u0600-\u06FF]/.test(word)) return 'ar';
+  if (/[a-zA-Z]/.test(word)) return 'en';
   return fallback;
 }
 
@@ -155,15 +150,13 @@ export function getPredictions(params: {
   const lowerInput = trimmed.toLowerCase();
   const normInput = normalizeArabic(lowerInput);
   const isInputRtl = /[\u0600-\u06FF]/.test(trimmed);
-  const isInputCyrillic = /[\u0400-\u04FF]/.test(trimmed);
 
   const completions: Array<{ word: string; lang: LanguageCode; score: number }> = [];
   const fuzzy: Array<{ word: string; lang: LanguageCode; score: number; dist: number }> = [];
 
   for (const item of dict) {
-    const itemIsRtl = LANGUAGE_META[item.lang].isRtlScript;
-    const itemIsCyrillic = item.lang === 'ru';
-    if (isInputRtl !== itemIsRtl || isInputCyrillic !== itemIsCyrillic) continue;
+    const itemIsRtl = LANGUAGE_META[item.lang]?.isRtlScript ?? false;
+    if (isInputRtl !== itemIsRtl) continue;
 
     const lowerItem = item.word.toLowerCase();
     const normItem = normalizeArabic(lowerItem);

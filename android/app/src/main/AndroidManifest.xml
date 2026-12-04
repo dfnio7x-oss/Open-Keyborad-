@@ -7,13 +7,14 @@
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        android:label="لوحة المفاتيح الذكية"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.Material3.DayNight.NoActionBar">
 
         <activity
             android:name=".SettingsActivity"
+            android:label="@string/app_name"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
@@ -22,9 +23,10 @@
             </intent-filter>
         </activity>
 
+        <!-- خدمة لوحة المفاتيح تظهر في إدارة لوحات المفاتيح باسم Open-Keybord -->
         <service
             android:name=".MyKeyboardService"
-            android:label="لوحة المفاتيح الذكية"
+            android:label="@string/ime_name"
             android:permission="android.permission.BIND_INPUT_METHOD"
             android:exported="true">
             <intent-filter>

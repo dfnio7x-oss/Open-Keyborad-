@@ -1,16 +1,4 @@
-export type LanguageCode =
-  | 'ar'
-  | 'en'
-  | 'fr'
-  | 'es'
-  | 'de'
-  | 'tr'
-  | 'it'
-  | 'pt'
-  | 'ru'
-  | 'ur'
-  | 'fa'
-  | 'id';
+export type LanguageCode = 'ar' | 'en';
 
 export type KeyboardStyleId =
   | 'classic'
@@ -36,7 +24,7 @@ export type KeyboardHeightPreset = 'compact' | 'standard' | 'tall';
 
 export type OneHandedMode = 'off' | 'left' | 'right';
 
-export type NumeralStyle = 'western' | 'arabic-indic';
+export type NumeralStyle = 'arabic' | 'indic';
 
 export type SoundVolume = 'low' | 'medium' | 'high';
 
@@ -81,20 +69,18 @@ export interface EmojiEntry {
 }
 
 export interface KeyboardSettings {
-  // Appearance & Style
   keyboardStyle: KeyboardStyleId;
   themeId: KeyboardThemeId;
   accentColor: AccentColorId;
-  keyRadius: number; // 3 to 18 px
-  glassOpacity: number; // 0.1 to 0.45
-  glassBlur: number; // 8 to 24 px
+  keyRadius: number;
+  glassOpacity: number;
+  glassBlur: number;
   heightPreset: KeyboardHeightPreset;
-  customHeightScale: number; // 0.85 to 1.2
+  customHeightScale: number;
   oneHandedMode: OneHandedMode;
   keyPopupPreview: boolean;
   showNumberRow: boolean;
 
-  // Typing
   smartAutocorrect: boolean;
   learnUserStyle: boolean;
   predictiveBar: boolean;
@@ -108,13 +94,11 @@ export interface KeyboardSettings {
   soundVolume: SoundVolume;
   hapticFeedback: boolean;
 
-  // Languages
   enabledLanguages: LanguageCode[];
   primaryLanguage: LanguageCode;
   simultaneousMultilingual: boolean;
   numeralStyle: NumeralStyle;
 
-  // Privacy
   localProcessingOnly: boolean;
   incognitoMode: boolean;
   excludeSensitiveFields: boolean;

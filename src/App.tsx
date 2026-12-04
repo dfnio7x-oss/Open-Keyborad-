@@ -24,24 +24,44 @@ const STORAGE_KEYS = {
 const INITIAL_CLIPBOARD: ClipboardItem[] = [
   {
     id: 'clip-1',
-    text: 'السلام عليكم، سأكون متاحاً للاجتماع الساعة ١٠ صباحاً.',
+    text: 'السلام عليكم، سأكون متاحاً للاجتماع الساعة 10 صباحاً.',
     createdAt: Date.now() - 120000,
     pinned: true,
   },
   {
     id: 'clip-2',
-    text: 'مرحباً بك في لوحة المفاتيح الذكية ✨',
+    text: 'مرحباً بك في Open-Keybord ✨',
     createdAt: Date.now() - 360000,
   },
 ];
 
-function loadFromStorage<T>(key: string, fallback: T): T {
+function loadSettingsFromStorage(): KeyboardSettings {
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    return { ...fallback, ...JSON.parse(raw) } as T;
+    const raw = localStorage.getItem(STORAGE_KEYS.settings);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const merged = { ...DEFAULT_SETTINGS, ...parsed };
+
+    // Migrate legacy numeralStyle ('western' -> 'arabic', 'arabic-indic' -> 'indic')
+    if (parsed.numeralStyle === 'western') merged.numeralStyle = 'arabic';
+    else if (parsed.numeralStyle === 'arabic-indic') merged.numeralStyle = 'indic';
+    else if (merged.numeralStyle !== 'arabic' && merged.numeralStyle !== 'indic') {
+      merged.numeralStyle = DEFAULT_SETTINGS.numeralStyle;
+    }
+
+    // Restrict enabledLanguages to ['ar', 'en'] only
+    const validLangs = Array.isArray(merged.enabledLanguages)
+      ? merged.enabledLanguages.filter((l): l is LanguageCode => l === 'ar' || l === 'en')
+      : [];
+    merged.enabledLanguages = validLangs.length > 0 ? validLangs : ['ar', 'en'];
+
+    if (!merged.enabledLanguages.includes(merged.primaryLanguage)) {
+      merged.primaryLanguage = merged.enabledLanguages[0];
+    }
+
+    return merged;
   } catch {
-    return fallback;
+    return DEFAULT_SETTINGS;
   }
 }
 
@@ -56,18 +76,23 @@ function loadArrayFromStorage<T>(key: string, fallback: T): T {
 }
 
 export default function App() {
-  const [settings, setSettings] = useState<KeyboardSettings>(() =>
-    loadFromStorage<KeyboardSettings>(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
-  );
+  const [settings, setSettings] = useState<KeyboardSettings>(loadSettingsFromStorage);
   const [shortcuts, setShortcuts] = useState<TextShortcut[]>(() =>
     loadArrayFromStorage<TextShortcut[]>(STORAGE_KEYS.shortcuts, DEFAULT_SHORTCUTS)
   );
   const [clipboardItems, setClipboardItems] = useState<ClipboardItem[]>(() =>
     loadArrayFromStorage<ClipboardItem[]>(STORAGE_KEYS.clipboard, INITIAL_CLIPBOARD)
   );
-  const [learnedWords, setLearnedWords] = useState<Record<string, LearnedWordEntry>>(() =>
-    loadArrayFromStorage<Record<string, LearnedWordEntry>>(STORAGE_KEYS.learned, {})
-  );
+  const [learnedWords, setLearnedWords] = useState<Record<string, LearnedWordEntry>>(() => {
+    const raw = loadArrayFromStorage<Record<string, LearnedWordEntry>>(STORAGE_KEYS.learned, {});
+    const clean: Record<string, LearnedWordEntry> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (v && (v.lang === 'ar' || v.lang === 'en')) {
+        clean[k] = v;
+      }
+    }
+    return clean;
+  });
   const [mobileSandboxOpen, setMobileSandboxOpen] = useState(false);
 
   useEffect(() => {

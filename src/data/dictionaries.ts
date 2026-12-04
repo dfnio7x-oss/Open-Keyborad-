@@ -37,7 +37,7 @@ export const DEFAULT_SETTINGS: KeyboardSettings = {
   enabledLanguages: ['ar', 'en'],
   primaryLanguage: 'ar',
   simultaneousMultilingual: true,
-  numeralStyle: 'western',
+  numeralStyle: 'arabic',
 
   localProcessingOnly: true,
   incognitoMode: false,
@@ -304,106 +304,6 @@ export const LANGUAGE_META: Record<LanguageCode, LanguageMetaItem> = {
     speechLocale: 'en-US',
     isRtlScript: false,
   },
-  fr: {
-    code: 'fr',
-    nameAr: 'الفرنسية',
-    nativeName: 'Français',
-    spaceLabel: 'espace',
-    returnLabel: 'retour',
-    dir: 'ltr',
-    speechLocale: 'fr-FR',
-    isRtlScript: false,
-  },
-  es: {
-    code: 'es',
-    nameAr: 'الإسبانية',
-    nativeName: 'Español',
-    spaceLabel: 'espacio',
-    returnLabel: 'intro',
-    dir: 'ltr',
-    speechLocale: 'es-ES',
-    isRtlScript: false,
-  },
-  de: {
-    code: 'de',
-    nameAr: 'الألمانية',
-    nativeName: 'Deutsch',
-    spaceLabel: 'Leerzeichen',
-    returnLabel: 'Fertig',
-    dir: 'ltr',
-    speechLocale: 'de-DE',
-    isRtlScript: false,
-  },
-  tr: {
-    code: 'tr',
-    nameAr: 'التركية',
-    nativeName: 'Türkçe',
-    spaceLabel: 'boşluk',
-    returnLabel: 'bitti',
-    dir: 'ltr',
-    speechLocale: 'tr-TR',
-    isRtlScript: false,
-  },
-  it: {
-    code: 'it',
-    nameAr: 'الإيطالية',
-    nativeName: 'Italiano',
-    spaceLabel: 'spazio',
-    returnLabel: 'invio',
-    dir: 'ltr',
-    speechLocale: 'it-IT',
-    isRtlScript: false,
-  },
-  pt: {
-    code: 'pt',
-    nameAr: 'البرتغالية',
-    nativeName: 'Português',
-    spaceLabel: 'espaço',
-    returnLabel: 'concluir',
-    dir: 'ltr',
-    speechLocale: 'pt-BR',
-    isRtlScript: false,
-  },
-  ru: {
-    code: 'ru',
-    nameAr: 'الروسية',
-    nativeName: 'Русский',
-    spaceLabel: 'пробел',
-    returnLabel: 'ввод',
-    dir: 'ltr',
-    speechLocale: 'ru-RU',
-    isRtlScript: false,
-  },
-  fa: {
-    code: 'fa',
-    nameAr: 'الفارسية',
-    nativeName: 'فارسی',
-    spaceLabel: 'فاصله',
-    returnLabel: 'تأیید',
-    dir: 'rtl',
-    speechLocale: 'fa-IR',
-    isRtlScript: true,
-  },
-  ur: {
-    code: 'ur',
-    nameAr: 'الأردية',
-    nativeName: 'اردو',
-    spaceLabel: 'سپیس',
-    returnLabel: 'درج',
-    dir: 'rtl',
-    speechLocale: 'ur-PK',
-    isRtlScript: true,
-  },
-  id: {
-    code: 'id',
-    nameAr: 'الإندونيسية',
-    nativeName: 'Bahasa Indonesia',
-    spaceLabel: 'spasi',
-    returnLabel: 'selesai',
-    dir: 'ltr',
-    speechLocale: 'id-ID',
-    isRtlScript: false,
-  },
 };
 
 export const LANGUAGE_ROWS: Record<LanguageCode, string[][]> = {
@@ -417,65 +317,17 @@ export const LANGUAGE_ROWS: Record<LanguageCode, string[][]> = {
     ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
     ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
   ],
-  fr: [
-    ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
-    ['w', 'x', 'c', 'v', 'b', 'n'],
-  ],
-  es: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ñ'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
-  de: [
-    ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä'],
-    ['y', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
-  tr: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p', 'ğ', 'ü'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ş', 'i'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm', 'ö', 'ç'],
-  ],
-  it: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
-  pt: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ç'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
-  ru: [
-    ['й', 'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з', 'х'],
-    ['ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д', 'ж', 'э'],
-    ['я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю'],
-  ],
-  fa: [
-    ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'چ'],
-    ['ش', 'س', 'ی', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ک', 'گ'],
-    ['ظ', 'ط', 'ز', 'ر', 'ذ', 'د', 'پ', 'و', 'ژ'],
-  ],
-  ur: [
-    ['ق', 'و', 'ع', 'ر', 'ت', 'ے', 'ء', 'ی', 'ہ', 'پ'],
-    ['ا', 'س', 'د', 'ف', 'گ', 'ح', 'ج', 'ک', 'ل'],
-    ['ز', 'ش', 'چ', 'ط', 'ب', 'ن', 'م'],
-  ],
-  id: [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-  ],
 };
 
-export const NUMBER_ROWS_WESTERN: string[][] = [
+// الأرقام العربية (1 2 3)
+export const NUMBER_ROWS_ARABIC: string[][] = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
   ['-', '/', ':', ';', '(', ')', '$', '&', '@', '"'],
   ['.', ',', '?', '!', "'"],
 ];
 
-export const NUMBER_ROWS_ARABIC_INDIC: string[][] = [
+// الأرقام الهندية (١ ٢ ٣)
+export const NUMBER_ROWS_INDIC: string[][] = [
   ['١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩', '٠'],
   ['-', '/', ':', '؛', '(', ')', '﷼', '&', '@', '"'],
   ['.', '،', '؟', '!', "'"],
@@ -492,10 +344,10 @@ export const KEY_ALTERNATES: Record<string, string[]> = {
   ه: ['ة', 'ه'],
   ي: ['ى', 'ئ'],
   و: ['ؤ'],
-  ج: ['د', 'ذ', 'چ'],
-  د: ['ذ', 'ڈ'],
+  ج: ['د', 'ذ'],
+  د: ['ذ'],
   ظ: ['ذ', 'ض'],
-  ت: ['ة', 'ث', 'ٹ'],
+  ت: ['ة', 'ث'],
   لا: ['لأ', 'لإ', 'لآ'],
   a: ['à', 'á', 'â', 'ä', 'æ', 'ã', 'å'],
   e: ['è', 'é', 'ê', 'ë', 'ē'],
@@ -504,8 +356,7 @@ export const KEY_ALTERNATES: Record<string, string[]> = {
   u: ['û', 'ü', 'ù', 'ú', 'ū'],
   c: ['ç', 'ć', 'č'],
   n: ['ñ', 'ń'],
-  s: ['ß', 'ś', 'š', 'ş'],
-  g: ['ğ'],
+  s: ['ß', 'ś', 'š'],
   '.': ['…', '،', '؛'],
   '?': ['؟', '¿'],
 };
@@ -541,55 +392,6 @@ export const BASE_DICTIONARIES: Record<LanguageCode, string[]> = {
     'clipboard', 'emoji', 'search', 'theme', 'dark', 'light', 'language', 'privacy',
     'today', 'tomorrow', 'meeting', 'coffee', 'friend', 'family', 'home', 'office',
   ],
-  fr: [
-    'bonjour', 'salut', 'merci', 'beaucoup', 'oui', 'non', 'comment', 'allez', 'vous',
-    'bien', 'très', 'avec', 'pour', 'dans', 'sur', 'mais', 'donc', 'maintenant',
-    'demain', 'clavier', 'message', 'maison', 'travail', 'ami', 'famille', 'café',
-    'matin', 'soir', 'nuit', 'parfait', 'super', 'génial', 'toujours', 'jamais',
-  ],
-  es: [
-    'hola', 'gracias', 'buenos', 'días', 'buenas', 'tardes', 'noches', 'como', 'estás',
-    'bien', 'muy', 'para', 'con', 'por', 'favor', 'claro', 'perfecto', 'genial',
-    'ahora', 'mañana', 'hoy', 'siempre', 'teclado', 'mensaje', 'casa', 'trabajo',
-  ],
-  de: [
-    'hallo', 'guten', 'morgen', 'tag', 'abend', 'danke', 'bitte', 'ja', 'nein',
-    'wie', 'geht', 'sehr', 'gut', 'super', 'perfekt', 'tastatur', 'nachricht',
-    'heute', 'morgen', 'immer', 'arbeit', 'zuhause', 'freund', 'kaffee',
-  ],
-  tr: [
-    'merhaba', 'selam', 'günaydın', 'iyi', 'akşamlar', 'teşekkürler', 'lütfen', 'evet',
-    'hayır', 'nasılsın', 'çok', 'güzel', 'harika', 'mükemmel', 'klavye', 'mesaj',
-    'bugün', 'yarın', 'şimdi', 'kahve', 'arkadaş', 'ev', 'iş',
-  ],
-  it: [
-    'ciao', 'buongiorno', 'buonasera', 'grazie', 'prego', 'sì', 'come', 'stai',
-    'bene', 'molto', 'perfetto', 'bellissimo', 'tastiera', 'messaggio', 'oggi',
-    'domani', 'sempre', 'caffè', 'amico', 'casa', 'lavoro',
-  ],
-  pt: [
-    'olá', 'oi', 'bom', 'dia', 'boa', 'tarde', 'noite', 'obrigado', 'por', 'favor',
-    'tudo', 'bem', 'ótimo', 'perfeito', 'teclado', 'mensagem', 'hoje', 'amanhã',
-    'sempre', 'café', 'amigo', 'casa', 'trabalho',
-  ],
-  ru: [
-    'привет', 'здравствуйте', 'доброе', 'утро', 'спасибо', 'пожалуйста', 'да', 'нет',
-    'как', 'дела', 'хорошо', 'отлично', 'клавиатура', 'сообщение', 'сегодня', 'завтра',
-    'всегда', 'кофе', 'друг', 'дом', 'работа',
-  ],
-  fa: [
-    'سلام', 'درود', 'صبح', 'بخیر', 'شب', 'خوب', 'ممنون', 'متشکرم', 'بله', 'نه',
-    'چطوری', 'عالی', 'زیبا', 'صفحه‌کلید', 'پیام', 'امروز', 'فردا', 'همیشه', 'قهوه',
-  ],
-  ur: [
-    'سلام', 'صبح', 'بخیر', 'شکریہ', 'مہربانی', 'ہاں', 'نہیں', 'کیسے', 'ہیں', 'بہت',
-    'اچھا', 'شاندار', 'کیبورڈ', 'پیغام', 'آج', 'کل', 'ہمیشہ', 'گھر', 'دوست',
-  ],
-  id: [
-    'halo', 'selamat', 'pagi', 'siang', 'malam', 'terima', 'kasih', 'sama', 'apa',
-    'kabar', 'baik', 'bagus', 'sempurna', 'papan', 'ketik', 'pesan', 'hari', 'ini',
-    'besok', 'kopi', 'teman', 'rumah', 'kerja',
-  ],
 };
 
 export const BIGRAM_SUGGESTIONS: Record<string, string[]> = {
@@ -610,8 +412,4 @@ export const BIGRAM_SUGGESTIONS: Record<string, string[]> = {
   'thank': ['you', 'goodness', 'god'],
   'good': ['morning', 'night', 'idea'],
   'how': ['are', 'is', 'about'],
-  'bonjour': ['à', 'tous', 'comment'],
-  'merci': ['beaucoup', 'bien', 'infiniment'],
-  'guten': ['morgen', 'tag', 'abend'],
-  'buenos': ['días', 'amigos'],
 };
