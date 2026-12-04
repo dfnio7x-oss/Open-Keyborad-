@@ -1,0 +1,6 @@
+{
+  "name": "iOS Keyboard Studio",
+  "description": "لوحة مفاتيح آيفون أصلية بتصميم iOS مع شاشة إعدادات متكاملة للتحكم في المظهر، التصحيح الذكي، السحب، الإملاء، والخصوصية.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": []
+}

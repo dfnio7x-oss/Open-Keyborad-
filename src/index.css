@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --ios-bg-grouped: #f2f2f7;
+    --ios-card-bg: #ffffff;
+    --ios-separator: rgba(60, 60, 67, 0.16);
+    --ios-label: #000000;
+    --ios-secondary-label: rgba(60, 60, 67, 0.6);
+    --ios-blue: #007aff;
+    --ios-green: #34c759;
+  }
+
+  .dark {
+    --ios-bg-grouped: #000000;
+    --ios-card-bg: #1c1c1e;
+    --ios-separator: rgba(84, 84, 88, 0.45);
+    --ios-label: #ffffff;
+    --ios-secondary-label: rgba(235, 235, 245, 0.6);
+    --ios-blue: #0a84ff;
+    --ios-green: #30d158;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: var(--ios-bg-grouped);
+    color: var(--ios-label);
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.ios-keyboard-font {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "SF Arabic", "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbar for settings & emoji grid */
+.ios-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.ios-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ios-scroll::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.35);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
