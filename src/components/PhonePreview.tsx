@@ -18,9 +18,9 @@ import {
   LearnedWordEntry,
   TextShortcut,
 } from '../types/keyboard';
-import { IOSKeyboard } from './IOSKeyboard';
+import { SmartKeyboard } from './SmartKeyboard';
 
-interface IPhoneSandboxProps {
+interface PhonePreviewProps {
   settings: KeyboardSettings;
   onUpdateSettings: <K extends keyof KeyboardSettings>(key: K, value: KeyboardSettings[K]) => void;
   shortcuts: TextShortcut[];
@@ -39,7 +39,7 @@ interface SentMessage {
   time: string;
 }
 
-export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
+export const PhonePreview: React.FC<PhonePreviewProps> = ({
   settings,
   onUpdateSettings,
   shortcuts,
@@ -55,7 +55,7 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
   const [messages, setMessages] = useState<SentMessage[]>([
     {
       id: 'm1',
-      text: 'جرّب الكتابة بالضغط أو السحب (Swipe)، أو اكتب "سل" ثم مسافة لتجربة الاختصارات.',
+      text: 'جرّب الكتابة، السحب (Swipe)، الشكل الزجاجي Glass، أو اضغط زر الرموز ⊞ والإيموجي.',
       time: '9:41',
     },
   ]);
@@ -91,13 +91,13 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
 
   return (
     <div
-      className={`flex w-full max-w-[393px] flex-col overflow-hidden rounded-[44px] border-[6px] shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-colors duration-200 ${
+      className={`flex w-full max-w-[393px] flex-col overflow-hidden rounded-[40px] border-[6px] shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-colors duration-200 ${
         theme.isDark
           ? 'border-[#2C2C2E] bg-black text-white'
           : 'border-[#1C1C1E] bg-white text-black'
       }`}
     >
-      {/* iPhone Status Bar & Dynamic Island */}
+      {/* Status Bar */}
       <div
         dir="ltr"
         className={`flex items-center justify-between px-6 pt-3 pb-2 text-[12px] font-semibold ${
@@ -105,7 +105,7 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
         }`}
       >
         <span className="tabular-nums">9:41</span>
-        <div className="h-[24px] w-[88px] rounded-full bg-black ring-1 ring-white/10" />
+        <div className="h-[22px] w-[80px] rounded-full bg-black ring-1 ring-white/10" />
         <div className="flex items-center gap-1.5">
           <Signal className="h-3.5 w-3.5" />
           <Wifi className="h-3.5 w-3.5" />
@@ -113,7 +113,7 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
         </div>
       </div>
 
-      {/* Mini iOS App Navigation Bar inside Preview */}
+      {/* Preview Header */}
       <div
         className={`flex items-center justify-between border-b px-4 py-2.5 ${
           theme.isDark
@@ -187,7 +187,7 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
 
       {/* Messages Feed */}
       <div
-        className={`ios-scroll flex h-[180px] flex-col justify-end gap-2 overflow-y-auto px-3.5 py-3 ${
+        className={`kb-scroll flex h-[175px] flex-col justify-end gap-2 overflow-y-auto px-3.5 py-3 ${
           theme.isDark ? 'bg-black' : 'bg-white'
         }`}
       >
@@ -208,7 +208,7 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
         ))}
       </div>
 
-      {/* iMessage-style Composer Bar */}
+      {/* Composer Bar */}
       <div
         className={`flex items-end gap-2 border-t px-3 py-2 ${
           theme.isDark ? 'border-white/10 bg-black' : 'border-black/8 bg-white'
@@ -246,8 +246,8 @@ export const IPhoneSandbox: React.FC<IPhoneSandboxProps> = ({
         </button>
       </div>
 
-      {/* Pixel-Accurate iOS Keyboard */}
-      <IOSKeyboard
+      {/* Live Smart Keyboard */}
+      <SmartKeyboard
         text={draft}
         onChangeText={setDraft}
         settings={settings}

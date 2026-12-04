@@ -1,7 +1,7 @@
 import {
   AccentColorId,
-  EmojiEntry,
   KeyboardSettings,
+  KeyboardStyleId,
   KeyboardThemeId,
   KeyboardThemePalette,
   LanguageCode,
@@ -9,8 +9,12 @@ import {
 } from '../types/keyboard';
 
 export const DEFAULT_SETTINGS: KeyboardSettings = {
-  themeId: 'ios-light',
+  keyboardStyle: 'classic',
+  themeId: 'classic-light',
   accentColor: 'blue',
+  keyRadius: 6,
+  glassOpacity: 0.22,
+  glassBlur: 16,
   heightPreset: 'standard',
   customHeightScale: 1.0,
   oneHandedMode: 'off',
@@ -46,13 +50,52 @@ export const DEFAULT_SHORTCUTS: TextShortcut[] = [
   { id: 'sc-3', trigger: 'صباح', replacement: 'صباح الخير والسعادة' },
   { id: 'sc-4', trigger: 'omw', replacement: 'On my way!' },
   { id: 'sc-5', trigger: 'brb', replacement: 'Be right back' },
-  { id: 'sc-6', trigger: '@@', replacement: 'ahmed.ios@icloud.com' },
+  { id: 'sc-6', trigger: '@@', replacement: 'name@example.com' },
+];
+
+export interface KeyboardStyleMeta {
+  id: KeyboardStyleId;
+  nameAr: string;
+  descAr: string;
+}
+
+export const KEYBOARD_STYLES: KeyboardStyleMeta[] = [
+  {
+    id: 'classic',
+    nameAr: 'كلاسيكي أصلي',
+    descAr: 'أزرار واضحة بحافة سفلية خفيفة',
+  },
+  {
+    id: 'glass',
+    nameAr: 'زجاجي شفاف (Glass)',
+    descAr: 'مفاتيح ضبابية شفافة مع لمعان زجاجي',
+  },
+  {
+    id: 'minimal',
+    nameAr: 'حد أدنى (بلا حدود)',
+    descAr: 'أحرف عائمة أنيقة بدون صناديق ظاهرة',
+  },
+  {
+    id: 'mechanical',
+    nameAr: 'ميكانيكي بارز (3D)',
+    descAr: 'أزرار عميقة بإحساس ضغط ملموس',
+  },
+  {
+    id: 'neon',
+    nameAr: 'نيون متوهج',
+    descAr: 'إطار مضيء بلون التمييز حول كل مفتاح',
+  },
+  {
+    id: 'rounded',
+    nameAr: 'ناعم مستدير',
+    descAr: 'حواف ناعمة ومستديرة بتباعد مريح',
+  },
 ];
 
 export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
-  'ios-light': {
-    id: 'ios-light',
-    nameAr: 'آيفون الكلاسيكي (فاتح)',
+  'classic-light': {
+    id: 'classic-light',
+    nameAr: 'كلاسيكي فاتح',
     isDark: false,
     backdrop: '#CFD3DA',
     predictiveBg: '#D8DCE2',
@@ -69,12 +112,11 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(0,0,0,0.12)',
     drawerBg: '#D7DBE2',
     drawerCardBg: '#FFFFFF',
-    swatchTop: '#F2F2F7',
-    swatchBottom: '#CFD3DA',
+    glassGradient: 'linear-gradient(135deg, #DBEAFE 0%, #EDE9FE 50%, #FCE7F3 100%)',
   },
-  'ios-dark': {
-    id: 'ios-dark',
-    nameAr: 'آيفون الكلاسيكي (داكن)',
+  'classic-dark': {
+    id: 'classic-dark',
+    nameAr: 'كلاسيكي داكن',
     isDark: true,
     backdrop: '#1C1C1E',
     predictiveBg: '#232325',
@@ -91,8 +133,7 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(255,255,255,0.15)',
     drawerBg: '#1C1C1E',
     drawerCardBg: '#2C2C2E',
-    swatchTop: '#2C2C2E',
-    swatchBottom: '#1C1C1E',
+    glassGradient: 'linear-gradient(135deg, #0F172A 0%, #1E1B4B 55%, #311038 100%)',
   },
   'midnight-blue': {
     id: 'midnight-blue',
@@ -113,8 +154,7 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(255,255,255,0.15)',
     drawerBg: '#0F172A',
     drawerCardBg: '#1E293B',
-    swatchTop: '#1E293B',
-    swatchBottom: '#0F172A',
+    glassGradient: 'linear-gradient(135deg, #020617 0%, #0C4A6E 50%, #1E3A8A 100%)',
   },
   'sage-mint': {
     id: 'sage-mint',
@@ -135,8 +175,7 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(20,38,28,0.12)',
     drawerBg: '#D8E3DC',
     drawerCardBg: '#F7FBF8',
-    swatchTop: '#EAF2ED',
-    swatchBottom: '#B2C4B9',
+    glassGradient: 'linear-gradient(135deg, #D1FAE5 0%, #CCFBF1 50%, #E0F2FE 100%)',
   },
   'warm-sand': {
     id: 'warm-sand',
@@ -157,12 +196,11 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(40,32,24,0.12)',
     drawerBg: '#E4DDD5',
     drawerCardBg: '#FAF7F2',
-    swatchTop: '#F3EFEA',
-    swatchBottom: '#BFB6AA',
+    glassGradient: 'linear-gradient(135deg, #FEF3C7 0%, #FFEDD5 50%, #FCE7F3 100%)',
   },
   'plum-nocturne': {
     id: 'plum-nocturne',
-    nameAr: 'برقوقي داكن',
+    nameAr: 'برقوقي ليلي',
     isDark: true,
     backdrop: '#1F1624',
     predictiveBg: '#271D2D',
@@ -179,77 +217,257 @@ export const KEYBOARD_THEMES: Record<KeyboardThemeId, KeyboardThemePalette> = {
     popupBorder: 'rgba(255,255,255,0.15)',
     drawerBg: '#1F1624',
     drawerCardBg: '#2E2236',
-    swatchTop: '#41324B',
-    swatchBottom: '#1F1624',
+    glassGradient: 'linear-gradient(135deg, #2E1065 0%, #581C87 50%, #831843 100%)',
+  },
+  'aurora-ocean': {
+    id: 'aurora-ocean',
+    nameAr: 'شفق قطبي متدرج',
+    isDark: true,
+    backdrop: '#0B1D2A',
+    predictiveBg: '#102738',
+    predictiveDivider: 'rgba(125, 211, 252, 0.18)',
+    keyBg: '#183B52',
+    keyActiveBg: '#235575',
+    keyText: '#ECFEFF',
+    keyShadow: '0 1px 0 rgba(3, 12, 20, 0.65)',
+    specialKeyBg: '#102A3C',
+    specialKeyActiveBg: '#1C4661',
+    specialKeyText: '#BAE6FD',
+    popupBg: '#225270',
+    popupText: '#FFFFFF',
+    popupBorder: 'rgba(186,230,253,0.2)',
+    drawerBg: '#0B1D2A',
+    drawerCardBg: '#133145',
+    glassGradient: 'linear-gradient(135deg, #064E3B 0%, #0E7490 50%, #1D4ED8 100%)',
+  },
+  'obsidian-carbon': {
+    id: 'obsidian-carbon',
+    nameAr: 'كربون أسود فحمي',
+    isDark: true,
+    backdrop: '#09090B',
+    predictiveBg: '#111114',
+    predictiveDivider: 'rgba(255, 255, 255, 0.1)',
+    keyBg: '#27272A',
+    keyActiveBg: '#3F3F46',
+    keyText: '#FAFAFA',
+    keyShadow: '0 1px 0 rgba(0, 0, 0, 0.8)',
+    specialKeyBg: '#18181B',
+    specialKeyActiveBg: '#27272A',
+    specialKeyText: '#D4D4D8',
+    popupBg: '#3F3F46',
+    popupText: '#FFFFFF',
+    popupBorder: 'rgba(255,255,255,0.14)',
+    drawerBg: '#09090B',
+    drawerCardBg: '#18181B',
+    glassGradient: 'linear-gradient(135deg, #09090B 0%, #27272A 50%, #18181B 100%)',
   },
 };
 
 export const ACCENT_COLORS: Record<AccentColorId, { nameAr: string; hex: string; darkHex: string }> = {
-  blue: { nameAr: 'أزرق آبل', hex: '#007AFF', darkHex: '#0A84FF' },
+  blue: { nameAr: 'أزرق سماوي', hex: '#007AFF', darkHex: '#0A84FF' },
   indigo: { nameAr: 'نيلي عميق', hex: '#5856D6', darkHex: '#5E5CE6' },
   emerald: { nameAr: 'أخضر حيوي', hex: '#34C759', darkHex: '#30D158' },
   rose: { nameAr: 'وردي مرجاني', hex: '#FF2D55', darkHex: '#FF375F' },
   amber: { nameAr: 'كهرماني دافئ', hex: '#FF9500', darkHex: '#FF9F0A' },
+  cyan: { nameAr: 'فيروزي لامع', hex: '#06B6D4', darkHex: '#22D3EE' },
 };
 
-export const LANGUAGE_META: Record<
-  LanguageCode,
-  { nameAr: string; nativeName: string; spaceLabel: string; returnLabel: string; dir: 'rtl' | 'ltr' }
-> = {
+export interface LanguageMetaItem {
+  code: LanguageCode;
+  nameAr: string;
+  nativeName: string;
+  spaceLabel: string;
+  returnLabel: string;
+  dir: 'rtl' | 'ltr';
+  speechLocale: string;
+  isRtlScript: boolean;
+}
+
+export const LANGUAGE_META: Record<LanguageCode, LanguageMetaItem> = {
   ar: {
+    code: 'ar',
     nameAr: 'العربية',
     nativeName: 'العربية',
     spaceLabel: 'مسافة',
     returnLabel: 'تم',
     dir: 'rtl',
+    speechLocale: 'ar-SA',
+    isRtlScript: true,
   },
   en: {
+    code: 'en',
     nameAr: 'الإنجليزية',
     nativeName: 'English',
     spaceLabel: 'space',
     returnLabel: 'return',
     dir: 'ltr',
+    speechLocale: 'en-US',
+    isRtlScript: false,
   },
   fr: {
+    code: 'fr',
     nameAr: 'الفرنسية',
     nativeName: 'Français',
     spaceLabel: 'espace',
     returnLabel: 'retour',
     dir: 'ltr',
+    speechLocale: 'fr-FR',
+    isRtlScript: false,
   },
   es: {
+    code: 'es',
     nameAr: 'الإسبانية',
     nativeName: 'Español',
     spaceLabel: 'espacio',
     returnLabel: 'intro',
     dir: 'ltr',
+    speechLocale: 'es-ES',
+    isRtlScript: false,
+  },
+  de: {
+    code: 'de',
+    nameAr: 'الألمانية',
+    nativeName: 'Deutsch',
+    spaceLabel: 'Leerzeichen',
+    returnLabel: 'Fertig',
+    dir: 'ltr',
+    speechLocale: 'de-DE',
+    isRtlScript: false,
+  },
+  tr: {
+    code: 'tr',
+    nameAr: 'التركية',
+    nativeName: 'Türkçe',
+    spaceLabel: 'boşluk',
+    returnLabel: 'bitti',
+    dir: 'ltr',
+    speechLocale: 'tr-TR',
+    isRtlScript: false,
+  },
+  it: {
+    code: 'it',
+    nameAr: 'الإيطالية',
+    nativeName: 'Italiano',
+    spaceLabel: 'spazio',
+    returnLabel: 'invio',
+    dir: 'ltr',
+    speechLocale: 'it-IT',
+    isRtlScript: false,
+  },
+  pt: {
+    code: 'pt',
+    nameAr: 'البرتغالية',
+    nativeName: 'Português',
+    spaceLabel: 'espaço',
+    returnLabel: 'concluir',
+    dir: 'ltr',
+    speechLocale: 'pt-BR',
+    isRtlScript: false,
+  },
+  ru: {
+    code: 'ru',
+    nameAr: 'الروسية',
+    nativeName: 'Русский',
+    spaceLabel: 'пробел',
+    returnLabel: 'ввод',
+    dir: 'ltr',
+    speechLocale: 'ru-RU',
+    isRtlScript: false,
+  },
+  fa: {
+    code: 'fa',
+    nameAr: 'الفارسية',
+    nativeName: 'فارسی',
+    spaceLabel: 'فاصله',
+    returnLabel: 'تأیید',
+    dir: 'rtl',
+    speechLocale: 'fa-IR',
+    isRtlScript: true,
+  },
+  ur: {
+    code: 'ur',
+    nameAr: 'الأردية',
+    nativeName: 'اردو',
+    spaceLabel: 'سپیس',
+    returnLabel: 'درج',
+    dir: 'rtl',
+    speechLocale: 'ur-PK',
+    isRtlScript: true,
+  },
+  id: {
+    code: 'id',
+    nameAr: 'الإندونيسية',
+    nativeName: 'Bahasa Indonesia',
+    spaceLabel: 'spasi',
+    returnLabel: 'selesai',
+    dir: 'ltr',
+    speechLocale: 'id-ID',
+    isRtlScript: false,
   },
 };
 
-// Authentic iOS keyboard rows
-export const ARABIC_ROWS: string[][] = [
-  ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د'],
-  ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط'],
-  ['ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'ظ'],
-];
-
-export const ENGLISH_ROWS: string[][] = [
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-];
-
-export const FRENCH_ROWS: string[][] = [
-  ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-  ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
-  ['w', 'x', 'c', 'v', 'b', 'n'],
-];
-
-export const SPANISH_ROWS: string[][] = [
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ñ'],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
-];
+export const LANGUAGE_ROWS: Record<LanguageCode, string[][]> = {
+  ar: [
+    ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د'],
+    ['ش', 'س', 'ي', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ك', 'ط'],
+    ['ئ', 'ء', 'ؤ', 'ر', 'لا', 'ى', 'ة', 'و', 'ز', 'ظ'],
+  ],
+  en: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+  fr: [
+    ['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'],
+    ['w', 'x', 'c', 'v', 'b', 'n'],
+  ],
+  es: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ñ'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+  de: [
+    ['q', 'w', 'e', 'r', 't', 'z', 'u', 'i', 'o', 'p', 'ü'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ö', 'ä'],
+    ['y', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+  tr: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'ı', 'o', 'p', 'ğ', 'ü'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ş', 'i'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm', 'ö', 'ç'],
+  ],
+  it: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+  pt: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'ç'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+  ru: [
+    ['й', 'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з', 'х'],
+    ['ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д', 'ж', 'э'],
+    ['я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю'],
+  ],
+  fa: [
+    ['ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'چ'],
+    ['ش', 'س', 'ی', 'ب', 'ل', 'ا', 'ت', 'ن', 'م', 'ک', 'گ'],
+    ['ظ', 'ط', 'ز', 'ر', 'ذ', 'د', 'پ', 'و', 'ژ'],
+  ],
+  ur: [
+    ['ق', 'و', 'ع', 'ر', 'ت', 'ے', 'ء', 'ی', 'ہ', 'پ'],
+    ['ا', 'س', 'د', 'ف', 'گ', 'ح', 'ج', 'ک', 'ل'],
+    ['ز', 'ش', 'چ', 'ط', 'ب', 'ن', 'م'],
+  ],
+  id: [
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm'],
+  ],
+};
 
 export const NUMBER_ROWS_WESTERN: string[][] = [
   ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
@@ -269,16 +487,15 @@ export const SYMBOL_ROWS: string[][] = [
   ['.', ',', '?', '!', "'"],
 ];
 
-// Long-press alternates like real iOS
 export const KEY_ALTERNATES: Record<string, string[]> = {
   ا: ['أ', 'إ', 'آ', 'ء', 'ى'],
   ه: ['ة', 'ه'],
   ي: ['ى', 'ئ'],
   و: ['ؤ'],
-  ج: ['د', 'ذ'],
-  د: ['ذ'],
+  ج: ['د', 'ذ', 'چ'],
+  د: ['ذ', 'ڈ'],
   ظ: ['ذ', 'ض'],
-  ت: ['ة', 'ث'],
+  ت: ['ة', 'ث', 'ٹ'],
   لا: ['لأ', 'لإ', 'لآ'],
   a: ['à', 'á', 'â', 'ä', 'æ', 'ã', 'å'],
   e: ['è', 'é', 'ê', 'ë', 'ē'],
@@ -287,12 +504,12 @@ export const KEY_ALTERNATES: Record<string, string[]> = {
   u: ['û', 'ü', 'ù', 'ú', 'ū'],
   c: ['ç', 'ć', 'č'],
   n: ['ñ', 'ń'],
-  s: ['ß', 'ś', 'š'],
+  s: ['ß', 'ś', 'š', 'ş'],
+  g: ['ğ'],
   '.': ['…', '،', '؛'],
   '?': ['؟', '¿'],
 };
 
-// High-frequency core dictionaries for instant predictive text, autocorrect & swipe decoding
 export const BASE_DICTIONARIES: Record<LanguageCode, string[]> = {
   ar: [
     'السلام', 'عليكم', 'ورحمة', 'الله', 'وبركاته', 'مرحبا', 'أهلا', 'كيف', 'حالك', 'اليوم',
@@ -301,24 +518,16 @@ export const BASE_DICTIONARIES: Record<LanguageCode, string[]> = {
     'في', 'من', 'إلى', 'على', 'عن', 'مع', 'بين', 'عند', 'قبل', 'بعد', 'حول', 'خلال',
     'نعم', 'لا', 'ربما', 'طبعا', 'أكيد', 'بالتأكيد', 'موافق', 'حسنا', 'تمام', 'إن', 'شاء',
     'ما', 'ماذا', 'لماذا', 'متى', 'أين', 'كم', 'هل', 'الآن', 'غدا', 'أمس', 'قريبا',
-    'الوقت', 'الساعة', 'اليوم', 'الأسبوع', 'الشهر', 'السنة', 'العمل', 'المنزل', 'البيت',
+    'الوقت', 'الساعة', 'الأسبوع', 'الشهر', 'السنة', 'العمل', 'المنزل', 'البيت',
     'المدرسة', 'الجامعة', 'الشركة', 'المشروع', 'التطبيق', 'الكيبورد', 'لوحة', 'المفاتيح',
-    'الآيفون', 'الهاتف', 'الجوال', 'الشاشة', 'الإعدادات', 'المظهر', 'الكتابة', 'اللغة',
+    'الهاتف', 'الجوال', 'الشاشة', 'الإعدادات', 'المظهر', 'الكتابة', 'اللغة',
     'العربية', 'الإنجليزية', 'الخصوصية', 'الأمان', 'البيانات', 'التصحيح', 'التلقائي',
     'الاقتراحات', 'السحب', 'الإملاء', 'الصوتي', 'الحافظة', 'النسخ', 'اللصق', 'الإيموجي',
     'أريد', 'أحب', 'أحتاج', 'أفهم', 'أعرف', 'أعتقد', 'أتمنى', 'أرسل', 'رسالة', 'مكالمة',
     'اجتماع', 'موعد', 'تذكير', 'ملاحظة', 'قائمة', 'جديد', 'جديدة', 'سريع', 'سريعة',
     'ذكي', 'ذكية', 'مريح', 'واضح', 'دقيق', 'أفضل', 'أسرع', 'أسهل', 'كثير', 'قليل',
-    'كل', 'بعض', 'جميع', 'هنا', 'هناك', 'دائما', 'أبدا', 'أحيانا', 'فقط', 'أيضا',
-    'لكن', 'لأن', 'إذا', 'لو', 'حتى', 'منذ', 'بينما', 'حيث', 'الذي', 'التي', 'الذين',
     'سيارة', 'طائرة', 'قهوة', 'شاي', 'ماء', 'طعام', 'غداء', 'عشاء', 'فطور', 'سفر',
     'رحلة', 'مطار', 'فندق', 'صديق', 'صديقي', 'أخي', 'أختي', 'أمي', 'أبي', 'عائلة',
-    'فرح', 'سعادة', 'نجاح', 'توفيق', 'مبارك', 'مبروك', 'كل عام', 'بخير', 'الحمد',
-    'سبحان', 'أستغفر', 'يارب', 'تفضل', 'انتظر', 'لحظة', 'دقيقة', 'ثانية', 'جاهز',
-    'ممتازة', 'تجربة', 'اختبار', 'تشغيل', 'تفعيل', 'تعطيل', 'حفظ', 'إلغاء', 'تحديث',
-    'تغيير', 'تخصيص', 'ألوان', 'سمات', 'صوت', 'اهتزاز', 'حجم', 'كبير', 'صغير',
-    'يد', 'واحدة', 'يمين', 'يسار', 'بحث', 'نتيجة', 'صورة', 'فيديو', 'ملف', 'رابط',
-    'بريد', 'إلكتروني', 'كلمة', 'مرور', 'حساب', 'مستخدم', 'أسلوب', 'تعلّم', 'نظام',
   ],
   en: [
     'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'it', 'for', 'not', 'on',
@@ -326,37 +535,64 @@ export const BASE_DICTIONARIES: Record<LanguageCode, string[]> = {
     'we', 'say', 'her', 'she', 'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there',
     'their', 'what', 'so', 'up', 'out', 'if', 'about', 'who', 'get', 'which', 'go', 'me',
     'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him', 'know', 'take', 'people',
-    'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than',
-    'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after',
-    'use', 'two', 'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want',
-    'because', 'any', 'these', 'give', 'day', 'most', 'us', 'hello', 'hey', 'hi',
-    'morning', 'evening', 'night', 'thanks', 'thank', 'please', 'sorry', 'welcome',
-    'great', 'awesome', 'amazing', 'perfect', 'love', 'happy', 'best', 'better', 'fast',
-    'smart', 'keyboard', 'iphone', 'apple', 'settings', 'typing', 'swipe', 'glide',
-    'voice', 'dictation', 'clipboard', 'emoji', 'search', 'theme', 'dark', 'light',
-    'language', 'privacy', 'security', 'haptic', 'sound', 'preview', 'message', 'send',
-    'today', 'tomorrow', 'yesterday', 'meeting', 'coffee', 'friend', 'family', 'home',
-    'office', 'project', 'design', 'clean', 'native', 'smooth', 'really', 'actually',
-    'ready', 'soon', 'later', 'maybe', 'always', 'never', 'everything', 'something',
-    'nothing', 'everyone', 'right', 'left', 'down', 'here', 'where', 'why', 'should',
+    'hello', 'hey', 'hi', 'morning', 'evening', 'night', 'thanks', 'thank', 'please',
+    'sorry', 'welcome', 'great', 'awesome', 'amazing', 'perfect', 'love', 'happy',
+    'smart', 'keyboard', 'glass', 'settings', 'typing', 'swipe', 'voice', 'dictation',
+    'clipboard', 'emoji', 'search', 'theme', 'dark', 'light', 'language', 'privacy',
+    'today', 'tomorrow', 'meeting', 'coffee', 'friend', 'family', 'home', 'office',
   ],
   fr: [
     'bonjour', 'salut', 'merci', 'beaucoup', 'oui', 'non', 'comment', 'allez', 'vous',
-    'bien', 'très', 'avec', 'pour', 'dans', 'sur', 'mais', 'donc', 'alors', 'maintenant',
-    'demain', 'aujourd', 'hui', 'clavier', 'iphone', 'message', 'maison', 'travail',
-    'ami', 'famille', 'café', 'matin', 'soir', 'nuit', 'parfait', 'super', 'génial',
-    'toujours', 'jamais', 'peut', 'être', 'vraiment', 'temps', 'belle', 'journée',
+    'bien', 'très', 'avec', 'pour', 'dans', 'sur', 'mais', 'donc', 'maintenant',
+    'demain', 'clavier', 'message', 'maison', 'travail', 'ami', 'famille', 'café',
+    'matin', 'soir', 'nuit', 'parfait', 'super', 'génial', 'toujours', 'jamais',
   ],
   es: [
     'hola', 'gracias', 'buenos', 'días', 'buenas', 'tardes', 'noches', 'como', 'estás',
     'bien', 'muy', 'para', 'con', 'por', 'favor', 'claro', 'perfecto', 'genial',
-    'ahora', 'mañana', 'hoy', 'siempre', 'nunca', 'teclado', 'mensaje', 'casa',
-    'trabajo', 'amigo', 'familia', 'café', 'tiempo', 'bueno', 'mejor', 'rápido',
+    'ahora', 'mañana', 'hoy', 'siempre', 'teclado', 'mensaje', 'casa', 'trabajo',
+  ],
+  de: [
+    'hallo', 'guten', 'morgen', 'tag', 'abend', 'danke', 'bitte', 'ja', 'nein',
+    'wie', 'geht', 'sehr', 'gut', 'super', 'perfekt', 'tastatur', 'nachricht',
+    'heute', 'morgen', 'immer', 'arbeit', 'zuhause', 'freund', 'kaffee',
+  ],
+  tr: [
+    'merhaba', 'selam', 'günaydın', 'iyi', 'akşamlar', 'teşekkürler', 'lütfen', 'evet',
+    'hayır', 'nasılsın', 'çok', 'güzel', 'harika', 'mükemmel', 'klavye', 'mesaj',
+    'bugün', 'yarın', 'şimdi', 'kahve', 'arkadaş', 'ev', 'iş',
+  ],
+  it: [
+    'ciao', 'buongiorno', 'buonasera', 'grazie', 'prego', 'sì', 'come', 'stai',
+    'bene', 'molto', 'perfetto', 'bellissimo', 'tastiera', 'messaggio', 'oggi',
+    'domani', 'sempre', 'caffè', 'amico', 'casa', 'lavoro',
+  ],
+  pt: [
+    'olá', 'oi', 'bom', 'dia', 'boa', 'tarde', 'noite', 'obrigado', 'por', 'favor',
+    'tudo', 'bem', 'ótimo', 'perfeito', 'teclado', 'mensagem', 'hoje', 'amanhã',
+    'sempre', 'café', 'amigo', 'casa', 'trabalho',
+  ],
+  ru: [
+    'привет', 'здравствуйте', 'доброе', 'утро', 'спасибо', 'пожалуйста', 'да', 'нет',
+    'как', 'дела', 'хорошо', 'отлично', 'клавиатура', 'сообщение', 'сегодня', 'завтра',
+    'всегда', 'кофе', 'друг', 'дом', 'работа',
+  ],
+  fa: [
+    'سلام', 'درود', 'صبح', 'بخیر', 'شب', 'خوب', 'ممنون', 'متشکرم', 'بله', 'نه',
+    'چطوری', 'عالی', 'زیبا', 'صفحه‌کلید', 'پیام', 'امروز', 'فردا', 'همیشه', 'قهوه',
+  ],
+  ur: [
+    'سلام', 'صبح', 'بخیر', 'شکریہ', 'مہربانی', 'ہاں', 'نہیں', 'کیسے', 'ہیں', 'بہت',
+    'اچھا', 'شاندار', 'کیبورڈ', 'پیغام', 'آج', 'کل', 'ہمیشہ', 'گھر', 'دوست',
+  ],
+  id: [
+    'halo', 'selamat', 'pagi', 'siang', 'malam', 'terima', 'kasih', 'sama', 'apa',
+    'kabar', 'baik', 'bagus', 'sempurna', 'papan', 'ketik', 'pesan', 'hari', 'ini',
+    'besok', 'kopi', 'teman', 'rumah', 'kerja',
   ],
 };
 
 export const BIGRAM_SUGGESTIONS: Record<string, string[]> = {
-  // Arabic bigrams
   'السلام': ['عليكم', 'ورحمة', 'للجميع'],
   'عليكم': ['ورحمة', 'السلام', 'جميعا'],
   'ورحمة': ['الله', 'وبركاته'],
@@ -367,115 +603,15 @@ export const BIGRAM_SUGGESTIONS: Record<string, string[]> = {
   'شكراً': ['جزيلاً', 'لك', 'لكم'],
   'إن': ['شاء', 'الله', 'كان'],
   'شاء': ['الله', 'تعالى'],
-  'ما': ['شاء', 'رأيك', 'الأخبار'],
   'لوحة': ['المفاتيح', 'التحكم'],
   'التصحيح': ['التلقائي', 'الذكي'],
   'الإملاء': ['الصوتي', 'الذكي'],
   'الكتابة': ['بالسحب', 'بيد'],
-  'بيد': ['واحدة', 'يمنى'],
-  'كل': ['عام', 'شيء', 'الوقت'],
-  'عام': ['وأنتم', 'جديد', 'سعيد'],
-  'أهلا': ['وسهلا', 'بك', 'بكم'],
-  'مرحبا': ['بك', 'بكم', 'يا'],
-
-  // English bigrams
   'thank': ['you', 'goodness', 'god'],
-  'thanks': ['a lot', 'for', 'so much'],
   'good': ['morning', 'night', 'idea'],
   'how': ['are', 'is', 'about'],
-  'are': ['you', 'we', 'they'],
-  'see': ['you', 'soon', 'later'],
-  'on': ['my', 'the', 'time'],
-  'my': ['way', 'friend', 'phone'],
-  'i': ['am', 'have', 'think'],
-  'smart': ['keyboard', 'autocorrect', 'typing'],
-  'voice': ['dictation', 'message', 'note'],
-
-  // French & Spanish
   'bonjour': ['à', 'tous', 'comment'],
   'merci': ['beaucoup', 'bien', 'infiniment'],
+  'guten': ['morgen', 'tag', 'abend'],
   'buenos': ['días', 'amigos'],
-  'muchas': ['gracias'],
 };
-
-export const EMOJI_DATABASE: EmojiEntry[] = [
-  // Smileys
-  { char: '😀', nameAr: 'وجه مبتسم', nameEn: 'grinning face', keywords: ['ابتسامة', 'ضحك', 'سعيد', 'فرح', 'happy', 'smile', 'laugh'], category: 'smileys' },
-  { char: '😂', nameAr: 'دموع الفرح', nameEn: 'joy laugh', keywords: ['ضحك', 'قهقهة', 'دموع', 'مضحك', 'lol', 'funny', 'laugh', 'cry'], category: 'smileys' },
-  { char: '🥹', nameAr: 'متأثر وسعيد', nameEn: 'holding back tears', keywords: ['دموع', 'تأثر', 'لطيف', 'كيوت', 'cute', 'tears'], category: 'smileys' },
-  { char: '😊', nameAr: 'ابتسامة خجولة', nameEn: 'smiling eyes', keywords: ['ابتسامة', 'لطيف', 'خجل', 'سعادة', 'smile', 'blush'], category: 'smileys' },
-  { char: '😍', nameAr: 'عيون قلوب', nameEn: 'heart eyes', keywords: ['حب', 'قلب', 'اعجاب', 'جميل', 'love', 'heart', 'crush'], category: 'smileys' },
-  { char: '🥰', nameAr: 'وجه محب', nameEn: 'smiling hearts', keywords: ['حب', 'مودة', 'قلوب', 'لطيف', 'love', 'adore'], category: 'smileys' },
-  { char: '😘', nameAr: 'قبلة', nameEn: 'blowing kiss', keywords: ['قبلة', 'حب', 'بوسة', 'kiss', 'love'], category: 'smileys' },
-  { char: '😎', nameAr: 'نظارة شمسية', nameEn: 'sunglasses cool', keywords: ['كول', 'فخم', 'نظارة', 'ثقة', 'cool', 'sunglasses', 'boss'], category: 'smileys' },
-  { char: '🤔', nameAr: 'يفكر', nameEn: 'thinking', keywords: ['تفكير', 'سؤال', 'تساؤل', 'حيرة', 'think', 'hmm', 'wonder'], category: 'smileys' },
-  { char: '🤩', nameAr: 'مبهر نجوم', nameEn: 'star struck', keywords: ['نجوم', 'انبهار', 'رائع', 'مدهش', 'wow', 'star', 'amazing'], category: 'smileys' },
-  { char: '🥳', nameAr: 'احتفال', nameEn: 'party face', keywords: ['حفلة', 'عيد', 'مبروك', 'احتفال', 'party', 'celebrate', 'birthday'], category: 'smileys' },
-  { char: '😴', nameAr: 'نائم', nameEn: 'sleeping', keywords: ['نوم', 'نعسان', 'تصبح', 'sleep', 'tired', 'zzz'], category: 'smileys' },
-  { char: '😭', nameAr: 'بكاء شديد', nameEn: 'loudly crying', keywords: ['بكاء', 'حزن', 'دموع', 'cry', 'sad'], category: 'smileys' },
-  { char: '😡', nameAr: 'غاضب', nameEn: 'angry', keywords: ['غضب', 'عصبي', 'زعل', 'angry', 'mad'], category: 'smileys' },
-  { char: '🤯', nameAr: 'ذهول', nameEn: 'mind blown', keywords: ['صدمة', 'مذهول', 'عقل', 'mind', 'wow', 'shock'], category: 'smileys' },
-  { char: '🤗', nameAr: 'عناق', nameEn: 'hugging', keywords: ['حضن', 'عناق', 'ترحيب', 'hug', 'welcome'], category: 'smileys' },
-  { char: '😉', nameAr: 'غمزة', nameEn: 'wink', keywords: ['غمزة', 'مزح', 'wink', 'flirt'], category: 'smileys' },
-  { char: '🙏', nameAr: 'شكر ودعاء', nameEn: 'folded hands', keywords: ['شكرا', 'دعاء', 'رجاء', 'أمين', 'please', 'thanks', 'pray'], category: 'smileys' },
-  { char: '👍', nameAr: 'ممتاز موافق', nameEn: 'thumbs up', keywords: ['موافق', 'تمام', 'اعجاب', 'لايك', 'ok', 'like', 'good', 'yes'], category: 'smileys' },
-  { char: '👏', nameAr: 'تصفيق', nameEn: 'clapping hands', keywords: ['تصفيق', 'برافو', 'تشجيع', 'clap', 'bravo'], category: 'smileys' },
-  { char: '🤝', nameAr: 'مصافحة اتفاق', nameEn: 'handshake', keywords: ['اتفاق', 'سلام', 'مصافحة', 'شراكة', 'deal', 'handshake'], category: 'smileys' },
-  { char: '✌️', nameAr: 'نصر سلام', nameEn: 'victory peace', keywords: ['سلام', 'نصر', 'peace', 'victory'], category: 'smileys' },
-  { char: '👌', nameAr: 'مضبوط', nameEn: 'ok hand', keywords: ['تمام', 'مضبوط', 'ممتاز', 'ok', 'perfect'], category: 'smileys' },
-  { char: '💪', nameAr: 'قوة', nameEn: 'flexed biceps', keywords: ['قوة', 'حماس', 'رياضة', 'بطل', 'strong', 'gym', 'power'], category: 'smileys' },
-
-  // Hearts & Symbols
-  { char: '❤️', nameAr: 'قلب أحمر', nameEn: 'red heart', keywords: ['قلب', 'حب', 'عشق', 'أحمر', 'heart', 'love', 'red'], category: 'hearts' },
-  { char: '🩵', nameAr: 'قلب سماوي', nameEn: 'light blue heart', keywords: ['قلب', 'أزرق', 'سماوي', 'heart', 'blue'], category: 'hearts' },
-  { char: '💚', nameAr: 'قلب أخضر', nameEn: 'green heart', keywords: ['قلب', 'أخضر', 'السعودية', 'heart', 'green'], category: 'hearts' },
-  { char: '🖤', nameAr: 'قلب أسود', nameEn: 'black heart', keywords: ['قلب', 'أسود', 'فخم', 'heart', 'black'], category: 'hearts' },
-  { char: '🤍', nameAr: 'قلب أبيض', nameEn: 'white heart', keywords: ['قلب', 'أبيض', 'نقاء', 'heart', 'white'], category: 'hearts' },
-  { char: '💖', nameAr: 'قلب متلألئ', nameEn: 'sparkling heart', keywords: ['قلب', 'لامع', 'حب', 'heart', 'sparkle'], category: 'hearts' },
-  { char: '✨', nameAr: 'بريق ولمعان', nameEn: 'sparkles', keywords: ['لمعان', 'بريق', 'سحر', 'مميز', 'sparkle', 'magic', 'clean'], category: 'hearts' },
-  { char: '🔥', nameAr: 'نار حماس', nameEn: 'fire', keywords: ['نار', 'حماس', 'قوي', 'أسطوري', 'fire', 'hot', 'lit'], category: 'hearts' },
-  { char: '💯', nameAr: 'مئة بالمئة', nameEn: 'hundred points', keywords: ['مئة', 'ممتاز', 'كامل', '100', 'perfect'], category: 'hearts' },
-  { char: '✅', nameAr: 'علامة صح', nameEn: 'check mark', keywords: ['صح', 'تم', 'موافق', 'جاهز', 'check', 'done', 'yes'], category: 'hearts' },
-  { char: '⭐', nameAr: 'نجمة', nameEn: 'star', keywords: ['نجمة', 'تقييم', 'مفضل', 'star', 'favorite'], category: 'hearts' },
-  { char: '🎉', nameAr: 'مفرقعات احتفال', nameEn: 'party popper', keywords: ['مبروك', 'احتفال', 'فرح', 'عيد', 'party', 'congrats'], category: 'hearts' },
-
-  // Nature
-  { char: '🌙', nameAr: 'هلال قمر', nameEn: 'crescent moon', keywords: ['قمر', 'هلال', 'ليل', 'رمضان', 'عيد', 'moon', 'night'], category: 'nature' },
-  { char: '☀️', nameAr: 'شمس صباح', nameEn: 'sun', keywords: ['شمس', 'صباح', 'نهار', 'دفء', 'sun', 'morning', 'sunny'], category: 'nature' },
-  { char: '🌹', nameAr: 'وردة حمراء', nameEn: 'rose', keywords: ['وردة', 'زهرة', 'حب', 'صباح', 'rose', 'flower'], category: 'nature' },
-  { char: '🌸', nameAr: 'زهرة الكرز', nameEn: 'cherry blossom', keywords: ['زهرة', 'ربيع', 'وردي', 'flower', 'spring'], category: 'nature' },
-  { char: '🌴', nameAr: 'نخلة', nameEn: 'palm tree', keywords: ['نخلة', 'صحراء', 'شاطئ', 'صيف', 'palm', 'tree'], category: 'nature' },
-  { char: '🌊', nameAr: 'موج بحر', nameEn: 'ocean wave', keywords: ['بحر', 'موج', 'ماء', 'صيف', 'sea', 'wave', 'ocean'], category: 'nature' },
-  { char: '🌧️', nameAr: 'مطر غيوم', nameEn: 'rain cloud', keywords: ['مطر', 'شتاء', 'غيم', 'rain', 'weather'], category: 'nature' },
-  { char: '⚡', nameAr: 'برق سرعة', nameEn: 'lightning bolt', keywords: ['برق', 'سريع', 'شحن', 'طاقة', 'fast', 'lightning', 'energy'], category: 'nature' },
-
-  // Food
-  { char: '☕', nameAr: 'قهوة ساخنة', nameEn: 'coffee', keywords: ['قهوة', 'كابتشينو', 'شاي', 'صباح', 'coffee', 'cafe', 'tea'], category: 'food' },
-  { char: '🍵', nameAr: 'شاي أخضر', nameEn: 'tea cup', keywords: ['شاي', 'مشروب', 'tea', 'matcha'], category: 'food' },
-  { char: '🥐', nameAr: 'كرواسون فطور', nameEn: 'croissant', keywords: ['فطور', 'خبز', 'مخبوزات', 'breakfast', 'croissant'], category: 'food' },
-  { char: '🍕', nameAr: 'بيتزا', nameEn: 'pizza', keywords: ['بيتزا', 'أكل', 'عشاء', 'pizza', 'food'], category: 'food' },
-  { char: '🍔', nameAr: 'برغر', nameEn: 'burger', keywords: ['برغر', 'أكل', 'مطعم', 'burger', 'food'], category: 'food' },
-  { char: '🍰', nameAr: 'كيك حلوى', nameEn: 'cake', keywords: ['كيك', 'حلوى', 'عيد ميلاد', 'cake', 'dessert'], category: 'food' },
-  { char: '🍎', nameAr: 'تفاحة حمراء', nameEn: 'red apple', keywords: ['تفاح', 'فاكهة', 'صحة', 'apple', 'fruit'], category: 'food' },
-  { char: '🥤', nameAr: 'مشروب بارد', nameEn: 'cold drink', keywords: ['عصير', 'مشروب', 'بارد', 'drink', 'juice'], category: 'food' },
-
-  // Travel
-  { char: '✈️', nameAr: 'طائرة سفر', nameEn: 'airplane', keywords: ['سفر', 'طائرة', 'رحلة', 'مطار', 'travel', 'flight', 'plane'], category: 'travel' },
-  { char: '🚗', nameAr: 'سيارة', nameEn: 'car', keywords: ['سيارة', 'طريق', 'مشوار', 'سفر', 'car', 'drive'], category: 'travel' },
-  { char: '🚀', nameAr: 'صاروخ انطلاق', nameEn: 'rocket', keywords: ['صاروخ', 'انطلاق', 'سرعة', 'فضاء', 'rocket', 'launch'], category: 'travel' },
-  { char: '🏠', nameAr: 'منزل بيت', nameEn: 'house home', keywords: ['بيت', 'منزل', 'سكن', 'home', 'house'], category: 'travel' },
-  { char: '📍', nameAr: 'موقع خريطة', nameEn: 'location pin', keywords: ['موقع', 'عنوان', 'مكان', 'location', 'map'], category: 'travel' },
-  { char: '🏖️', nameAr: 'شاطئ عطلة', nameEn: 'beach', keywords: ['شاطئ', 'إجازة', 'عطلة', 'بحر', 'beach', 'vacation'], category: 'travel' },
-
-  // Objects
-  { char: '📱', nameAr: 'آيفون هاتف', nameEn: 'iphone mobile', keywords: ['آيفون', 'هاتف', 'جوال', 'موبايل', 'iphone', 'phone', 'mobile'], category: 'objects' },
-  { char: '💻', nameAr: 'لابتوب كمبيوتر', nameEn: 'laptop', keywords: ['لابتوب', 'كمبيوتر', 'عمل', 'برمجة', 'laptop', 'computer', 'work'], category: 'objects' },
-  { char: '⌨️', nameAr: 'لوحة مفاتيح', nameEn: 'keyboard', keywords: ['كيبورد', 'لوحة مفاتيح', 'كتابة', 'keyboard', 'type'], category: 'objects' },
-  { char: '🔒', nameAr: 'قفل خصوصية', nameEn: 'lock privacy', keywords: ['قفل', 'خصوصية', 'أمان', 'سري', 'lock', 'privacy', 'security'], category: 'objects' },
-  { char: '🎙️', nameAr: 'ميكروفون صوت', nameEn: 'microphone', keywords: ['مايك', 'صوت', 'إملاء', 'تسجيل', 'mic', 'voice'], category: 'objects' },
-  { char: '📋', nameAr: 'حافظة نسخ', nameEn: 'clipboard', keywords: ['حافظة', 'نسخ', 'قائمة', 'clipboard', 'paste'], category: 'objects' },
-  { char: '🎨', nameAr: 'ألوان سمة', nameEn: 'palette theme', keywords: ['ألوان', 'سمة', 'رسم', 'تصميم', 'theme', 'color', 'art'], category: 'objects' },
-  { char: '⏰', nameAr: 'منبه وقت', nameEn: 'alarm clock', keywords: ['وقت', 'ساعة', 'موعد', 'منبه', 'time', 'clock', 'alarm'], category: 'objects' },
-  { char: '💡', nameAr: 'فكرة ذكية', nameEn: 'light bulb idea', keywords: ['فكرة', 'ذكي', 'لمبة', 'إبداع', 'idea', 'smart'], category: 'objects' },
-  { char: '🎁', nameAr: 'هدية', nameEn: 'gift', keywords: ['هدية', 'مفاجأة', 'gift', 'present'], category: 'objects' },
-];

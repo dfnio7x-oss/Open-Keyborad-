@@ -1,0 +1,21 @@
+{
+  "name": "إعدادات لوحة المفاتيح",
+  "short_name": "لوحة المفاتيح",
+  "description": "لوحة مفاتيح ذكية شاملة مع شاشة إعدادات منظمة وتخصيص كامل للمظهر واللغات.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#F2F2F7",
+  "theme_color": "#007AFF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

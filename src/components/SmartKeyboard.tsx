@@ -6,31 +6,37 @@ import {
   ClipboardList,
   Delete,
   Globe,
+  Hash,
+  Keyboard,
+  LayoutGrid,
   Maximize2,
   Mic,
   MicOff,
   Pin,
   Search,
+  Settings,
   Smile,
   Trash2,
   X,
 } from 'lucide-react';
 import {
   ACCENT_COLORS,
-  ARABIC_ROWS,
-  EMOJI_DATABASE,
-  ENGLISH_ROWS,
-  FRENCH_ROWS,
   KEY_ALTERNATES,
   KEYBOARD_THEMES,
   LANGUAGE_META,
+  LANGUAGE_ROWS,
   NUMBER_ROWS_ARABIC_INDIC,
   NUMBER_ROWS_WESTERN,
-  SPANISH_ROWS,
   SYMBOL_ROWS,
 } from '../data/dictionaries';
 import {
+  ALL_SYMBOL_GROUPS,
+  EMOJI_CATEGORIES,
+  EMOJI_DATABASE,
+} from '../data/emojisAndSymbols';
+import {
   ClipboardItem,
+  EmojiCategory,
   EmojiEntry,
   KeyboardSettings,
   LanguageCode,
@@ -38,10 +44,10 @@ import {
   PredictionCandidate,
   TextShortcut,
 } from '../types/keyboard';
-import { playIOSKeySound, triggerHapticFeedback } from '../utils/soundHaptics';
+import { playKeySound, triggerHapticFeedback } from '../utils/soundHaptics';
 import { decodeSwipePath, getPredictions } from '../utils/textEngine';
 
-interface IOSKeyboardProps {
+interface SmartKeyboardProps {
   text: string;
   onChangeText: (nextText: string) => void;
   settings: KeyboardSettings;
@@ -58,14 +64,14 @@ interface IOSKeyboardProps {
 }
 
 type KeyboardLayer = 'letters' | 'numbers' | 'symbols';
-type ActiveDrawer = 'none' | 'emoji' | 'clipboard' | 'dictation';
+type ActiveDrawer = 'none' | 'emoji' | 'clipboard' | 'dictation' | 'symbols' | 'numpad';
 
 interface SwipePoint {
   x: number;
   y: number;
 }
 
-export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
+export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
   text,
   onChangeText,
   settings,
@@ -83,13 +89,13 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
   const theme = KEYBOARD_THEMES[settings.themeId];
   const accent = ACCENT_COLORS[settings.accentColor];
   const accentHex = theme.isDark ? accent.darkHex : accent.hex;
+  const isGlass = settings.keyboardStyle === 'glass';
 
   const [activeLang, setActiveLang] = useState<LanguageCode>(settings.primaryLanguage);
   const [layer, setLayer] = useState<KeyboardLayer>('letters');
   const [shiftState, setShiftState] = useState<'off' | 'once' | 'caps'>('once');
   const [drawer, setDrawer] = useState<ActiveDrawer>('none');
 
-  // Key preview & long press alternates
   const [pressedKey, setPressedKey] = useState<string | null>(null);
   const [alternatesOpenFor, setAlternatesOpenFor] = useState<string | null>(null);
   const [selectedAltIndex, setSelectedAltIndex] = useState<number>(0);
@@ -97,7 +103,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
   const lastShiftTapRef = useRef<number>(0);
   const lastSpaceTapRef = useRef<number>(0);
 
-  // Swipe / Glide state
   const keysAreaRef = useRef<HTMLDivElement>(null);
   const [isSwiping, setIsSwiping] = useState(false);
   const [swipePoints, setSwipePoints] = useState<SwipePoint[]>([]);
@@ -106,18 +111,19 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
   const [lastSwipeRange, setLastSwipeRange] = useState<{ start: number; end: number } | null>(null);
   const [swipeCandidates, setSwipeCandidates] = useState<PredictionCandidate[]>([]);
 
-  // Emoji search state
   const [emojiQuery, setEmojiQuery] = useState('');
-  const [emojiCategory, setEmojiCategory] = useState<EmojiEntry['category']>('smileys');
-  const [recentEmojis, setRecentEmojis] = useState<string[]>(['❤️', '😂', '👍', '🔥', '✨', '🙏', '☕', '🚀']);
+  const [emojiCategory, setEmojiCategory] = useState<EmojiCategory>('smileys');
+  const [recentEmojis, setRecentEmojis] = useState<string[]>([
+    '❤️', '😂', '👍', '🔥', '✨', '🙏', '☕', '🚀', '🇸🇦', '🎉',
+  ]);
 
-  // Dictation state
   const [isListening, setIsListening] = useState(false);
   const [dictationInterim, setDictationInterim] = useState('');
   const [dictationError, setDictationError] = useState<string | null>(null);
   const recognitionRef = useRef<unknown>(null);
 
-  // Sync activeLang if primaryLanguage changes or enabledLanguages removes it
+  const [symbolGroupId, setSymbolGroupId] = useState<typeof ALL_SYMBOL_GROUPS[number]['id']>('punctuation');
+
   useEffect(() => {
     if (!settings.enabledLanguages.includes(activeLang)) {
       setActiveLang(settings.enabledLanguages[0] || 'ar');
@@ -128,21 +134,20 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     setActiveLang(settings.primaryLanguage);
   }, [settings.primaryLanguage]);
 
-  // Auto-capitalization check for Latin scripts
+  const activeLangMeta = LANGUAGE_META[activeLang];
+
   useEffect(() => {
-    if (activeLang === 'ar') return;
+    if (activeLangMeta.isRtlScript) return;
     if (!settings.autoCapitalization) {
       if (shiftState === 'once') setShiftState('off');
       return;
     }
     if (shiftState === 'caps') return;
-    const trimmed = text;
-    if (trimmed.length === 0 || /[.!?]\s+$/.test(trimmed) || /\n$/.test(trimmed)) {
+    if (text.length === 0 || /[.!?]\s+$/.test(text) || /\n$/.test(text)) {
       setShiftState('once');
     }
-  }, [text, activeLang, settings.autoCapitalization, shiftState]);
+  }, [text, activeLangMeta.isRtlScript, settings.autoCapitalization, shiftState]);
 
-  // Extract current word being typed and previous word
   const { currentWord, previousWord, wordStartIdx } = useMemo(() => {
     const match = text.match(/([^\s\n]+)$/);
     const curr = match ? match[1] : '';
@@ -153,7 +158,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     return { currentWord: curr, previousWord: prev, wordStartIdx: startIdx };
   }, [text]);
 
-  // Predictions
   const predictions = useMemo<PredictionCandidate[]>(() => {
     if (!settings.predictiveBar) return [];
     if (isSensitiveField && settings.excludeSensitiveFields) return [];
@@ -201,7 +205,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
 
   const triggerFeedback = useCallback(
     (kind: 'char' | 'space' | 'delete' | 'modifier') => {
-      playIOSKeySound(settings.keyClickSounds, settings.soundVolume, kind);
+      playKeySound(settings.keyClickSounds, settings.soundVolume, kind);
       triggerHapticFeedback(settings.hapticFeedback, kind === 'delete' ? 'medium' : 'light');
     },
     [settings.keyClickSounds, settings.soundVolume, settings.hapticFeedback]
@@ -213,7 +217,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
       setLastSwipeRange(null);
 
       let charToInsert = char;
-      if (activeLang !== 'ar' && layer === 'letters' && shiftState !== 'off') {
+      if (!activeLangMeta.isRtlScript && layer === 'letters' && shiftState !== 'off') {
         charToInsert = char.toUpperCase();
         if (shiftState === 'once') {
           setShiftState('off');
@@ -222,7 +226,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
 
       onChangeText(text + charToInsert);
     },
-    [activeLang, layer, shiftState, onChangeText, text]
+    [activeLangMeta.isRtlScript, layer, shiftState, onChangeText, text]
   );
 
   const handleSpace = useCallback(() => {
@@ -231,7 +235,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     setLastSwipeRange(null);
 
     const now = Date.now();
-    // Double-space period shortcut
     if (
       settings.doubleSpacePeriod &&
       now - lastSpaceTapRef.current < 320 &&
@@ -247,7 +250,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     lastSpaceTapRef.current = now;
 
     if (currentWord) {
-      // Check text replacement shortcut
       const shortcut = shortcuts.find(
         (s) => s.trigger.toLowerCase() === currentWord.toLowerCase()
       );
@@ -256,7 +258,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
         return;
       }
 
-      // Check smart autocorrect candidate
       if (settings.smartAutocorrect && !(isSensitiveField && settings.excludeSensitiveFields)) {
         const autoCand = predictions.find(
           (p) => p.type === 'autocorrect' || p.type === 'shortcut'
@@ -293,7 +294,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     setSwipeCandidates([]);
     if (!text) return;
 
-    // If user just swiped a word, backspace deletes the whole swiped word cleanly like iOS!
     if (lastSwipeRange && text.length === lastSwipeRange.end) {
       onChangeText(text.slice(0, lastSwipeRange.start));
       setLastSwipeRange(null);
@@ -301,7 +301,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     }
     setLastSwipeRange(null);
 
-    // Handle multi-codepoint emoji deletion safely
     const chars = Array.from(text);
     chars.pop();
     onChangeText(chars.join(''));
@@ -321,7 +320,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
 
   const handleSelectPrediction = (cand: PredictionCandidate) => {
     triggerFeedback('modifier');
-    // Swapping last swiped word
     if (swipeCandidates.length > 0 && lastSwipeRange && !currentWord) {
       const replacement = cand.text + ' ';
       const prefix = text.slice(0, lastSwipeRange.start);
@@ -362,7 +360,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     }
   };
 
-  // Voice Dictation logic
   const stopDictation = useCallback(() => {
     if (recognitionRef.current) {
       try {
@@ -406,14 +403,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
         onend: () => void;
         start: () => void;
       };
-      rec.lang =
-        activeLang === 'ar'
-          ? 'ar-SA'
-          : activeLang === 'fr'
-          ? 'fr-FR'
-          : activeLang === 'es'
-          ? 'es-ES'
-          : 'en-US';
+      rec.lang = activeLangMeta.speechLocale;
       rec.continuous = true;
       rec.interimResults = true;
 
@@ -451,7 +441,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
       setDictationError('تعذّر تشغيل الإملاء الصوتي. جرّب عبارة سريعة أدناه.');
       setIsListening(false);
     }
-  }, [settings.voiceDictation, triggerFeedback, activeLang, text, onChangeText]);
+  }, [settings.voiceDictation, triggerFeedback, activeLangMeta.speechLocale, text, onChangeText]);
 
   useEffect(() => {
     return () => {
@@ -465,7 +455,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     };
   }, []);
 
-  // Pointer handlers for key tap, popup preview, long-press alternates, and Swipe/Glide typing
   const clearLongPress = () => {
     if (longPressTimerRef.current) {
       window.clearTimeout(longPressTimerRef.current);
@@ -508,7 +497,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     const relX = e.clientX - rect.left;
     const relY = e.clientY - rect.top;
 
-    // If alternate accent menu is open, let user slide across accents
     if (alternatesOpenFor) {
       const alts = KEY_ALTERNATES[alternatesOpenFor.toLowerCase()] || [];
       if (alts.length > 0) {
@@ -582,7 +570,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
         setLastSwipeRange({ start, end: nextText.length });
         setSwipeCandidates(matches);
         recordLearning(best.text, best.lang);
-        playIOSKeySound(settings.keyClickSounds, settings.soundVolume, 'space');
+        playKeySound(settings.keyClickSounds, settings.soundVolume, 'space');
       }
 
       setIsSwiping(false);
@@ -600,7 +588,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     pointerStartRef.current = null;
   };
 
-  // Current rows based on language & layer
   const letterRows = useMemo(() => {
     if (layer === 'numbers') {
       return settings.numeralStyle === 'arabic-indic'
@@ -610,16 +597,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
     if (layer === 'symbols') {
       return SYMBOL_ROWS;
     }
-    switch (activeLang) {
-      case 'ar':
-        return ARABIC_ROWS;
-      case 'fr':
-        return FRENCH_ROWS;
-      case 'es':
-        return SPANISH_ROWS;
-      default:
-        return ENGLISH_ROWS;
-    }
+    return LANGUAGE_ROWS[activeLang] || LANGUAGE_ROWS.en;
   }, [layer, activeLang, settings.numeralStyle]);
 
   const optionalNumRow = useMemo(() => {
@@ -629,7 +607,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
       : NUMBER_ROWS_WESTERN[0];
   }, [settings.showNumberRow, layer, settings.numeralStyle]);
 
-  // Filtered emojis
   const filteredEmojis = useMemo(() => {
     const q = emojiQuery.trim().toLowerCase();
     if (q) {
@@ -651,15 +628,13 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
   const handleSelectEmoji = (emoji: string) => {
     triggerFeedback('char');
     onChangeText(text + emoji);
-    setRecentEmojis((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, 16));
+    setRecentEmojis((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, 18));
   };
 
-  // Scaling math matching native iOS key proportions
   const scale = settings.customHeightScale;
   const keyHeightPx = Math.round(42 * scale);
-  const rowGapPx = Math.round(10 * scale);
+  const rowGapPx = Math.round((settings.keyboardStyle === 'rounded' ? 11 : 10) * scale);
 
-  // Build SVG path string for swipe trail
   const swipePathD = useMemo(() => {
     if (swipePoints.length < 2) return '';
     return swipePoints
@@ -667,22 +642,285 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
       .join(' ');
   }, [swipePoints]);
 
-  const langMeta = LANGUAGE_META[activeLang];
-  const isArabicLayout = activeLang === 'ar' && layer === 'letters';
-  const showShiftKey = layer !== 'letters' || activeLang !== 'ar';
+  const isWideRtlLayout = activeLangMeta.isRtlScript && layer === 'letters' && letterRows[0].length >= 11;
+  const showShiftKey = layer !== 'letters' || !activeLangMeta.isRtlScript;
+
+  // Dynamic Key Visual Styling based on selected KeyboardStyleId
+  const effectiveRadius =
+    settings.keyboardStyle === 'rounded'
+      ? `${Math.max(settings.keyRadius, 14)}px`
+      : `${settings.keyRadius}px`;
+
+  const getKeyVisualStyle = (
+    kind: 'char' | 'special' | 'primary',
+    isPressed: boolean
+  ): React.CSSProperties => {
+    const baseRadius = effectiveRadius;
+
+    if (isGlass) {
+      const alpha = isPressed
+        ? Math.min(settings.glassOpacity + 0.2, 0.7)
+        : kind === 'special'
+        ? Math.max(settings.glassOpacity - 0.06, 0.08)
+        : settings.glassOpacity;
+      return {
+        borderRadius: baseRadius,
+        backgroundColor:
+          kind === 'primary'
+            ? accentHex
+            : theme.isDark
+            ? `rgba(255, 255, 255, ${alpha * 0.55})`
+            : `rgba(255, 255, 255, ${alpha + 0.14})`,
+        backdropFilter: `blur(${settings.glassBlur}px)`,
+        WebkitBackdropFilter: `blur(${settings.glassBlur}px)`,
+        border: theme.isDark
+          ? '1px solid rgba(255, 255, 255, 0.2)'
+          : '1px solid rgba(255, 255, 255, 0.65)',
+        borderTop: theme.isDark
+          ? '1px solid rgba(255, 255, 255, 0.35)'
+          : '1px solid rgba(255, 255, 255, 0.9)',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+        color: kind === 'primary' ? '#FFFFFF' : theme.keyText,
+      };
+    }
+
+    if (settings.keyboardStyle === 'minimal') {
+      return {
+        borderRadius: baseRadius,
+        backgroundColor: isPressed
+          ? theme.isDark
+            ? 'rgba(255,255,255,0.14)'
+            : 'rgba(0,0,0,0.08)'
+          : kind === 'primary'
+          ? accentHex
+          : 'transparent',
+        color: kind === 'primary' ? '#FFFFFF' : theme.keyText,
+      };
+    }
+
+    if (settings.keyboardStyle === 'mechanical') {
+      return {
+        borderRadius: baseRadius,
+        backgroundColor:
+          kind === 'primary'
+            ? accentHex
+            : kind === 'special'
+            ? isPressed
+              ? theme.specialKeyActiveBg
+              : theme.specialKeyBg
+            : isPressed
+            ? theme.keyActiveBg
+            : theme.keyBg,
+        color: kind === 'primary' ? '#FFFFFF' : kind === 'special' ? theme.specialKeyText : theme.keyText,
+        boxShadow: isPressed
+          ? '0 1px 0 rgba(0,0,0,0.45)'
+          : '0 3px 0 rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.22)',
+        transform: isPressed ? 'translateY(2px)' : 'translateY(0)',
+      };
+    }
+
+    if (settings.keyboardStyle === 'neon') {
+      return {
+        borderRadius: baseRadius,
+        backgroundColor:
+          kind === 'primary'
+            ? accentHex
+            : isPressed
+            ? `${accentHex}33`
+            : theme.isDark
+            ? 'rgba(15, 20, 32, 0.88)'
+            : theme.keyBg,
+        border: `1px solid ${kind === 'special' ? `${accentHex}70` : accentHex}`,
+        boxShadow: isPressed ? `0 0 12px ${accentHex}88` : `0 0 6px ${accentHex}30`,
+        color: kind === 'primary' ? '#FFFFFF' : theme.keyText,
+      };
+    }
+
+    // Classic & Rounded
+    return {
+      borderRadius: baseRadius,
+      backgroundColor:
+        kind === 'primary'
+          ? accentHex
+          : kind === 'special'
+          ? isPressed
+            ? theme.specialKeyActiveBg
+            : theme.specialKeyBg
+          : isPressed
+          ? theme.keyActiveBg
+          : theme.keyBg,
+      color: kind === 'primary' ? '#FFFFFF' : kind === 'special' ? theme.specialKeyText : theme.keyText,
+      boxShadow: theme.keyShadow,
+    };
+  };
 
   return (
     <div
       dir="ltr"
-      className="ios-keyboard-font relative w-full select-none overflow-visible transition-colors duration-150"
-      style={{ backgroundColor: theme.backdrop }}
+      className="keyboard-font relative w-full select-none overflow-visible transition-all duration-150"
+      style={{
+        background: isGlass ? theme.glassGradient : theme.backdrop,
+      }}
     >
-      {/* Predictive Text Bar (iOS 3-slot strip) */}
+      {/* Top Utility Toolbar Row (Mic | Theme | Layout | Numpad | Clipboard | Emoji | All Symbols) */}
+      <div
+        className="flex h-[38px] items-center border-b px-1"
+        style={{
+          backgroundColor: isGlass
+            ? theme.isDark
+              ? 'rgba(15, 18, 28, 0.45)'
+              : 'rgba(255, 255, 255, 0.45)'
+            : theme.predictiveBg,
+          backdropFilter: isGlass ? `blur(${settings.glassBlur}px)` : undefined,
+          borderColor: theme.predictiveDivider,
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            if (!settings.voiceDictation) return;
+            if (drawer === 'dictation') {
+              stopDictation();
+              setDrawer('none');
+            } else {
+              startDictation();
+            }
+          }}
+          disabled={!settings.voiceDictation}
+          title="الإملاء الصوتي"
+          aria-label="الإملاء الصوتي"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60 disabled:opacity-30"
+          style={{
+            color: drawer === 'dictation' || isListening ? '#FF3B30' : theme.specialKeyText,
+          }}
+        >
+          <Mic className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            onUpdateSettings('themeId', theme.isDark ? 'classic-light' : 'classic-dark');
+          }}
+          title="تبديل السمة (فاتح / داكن)"
+          aria-label="تبديل السمة"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{ color: theme.specialKeyText }}
+        >
+          <Settings className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            const nextMode =
+              settings.oneHandedMode === 'off'
+                ? 'right'
+                : settings.oneHandedMode === 'right'
+                ? 'left'
+                : 'off';
+            onUpdateSettings('oneHandedMode', nextMode);
+          }}
+          title="وضع اليد الواحدة"
+          aria-label="وضع اليد الواحدة"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{
+            color: settings.oneHandedMode !== 'off' ? accentHex : theme.specialKeyText,
+          }}
+        >
+          <Keyboard className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            setDrawer((prev) => (prev === 'numpad' ? 'none' : 'numpad'));
+          }}
+          title="لوحة الأرقام"
+          aria-label="لوحة الأرقام"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{
+            color: drawer === 'numpad' ? accentHex : theme.specialKeyText,
+          }}
+        >
+          <Hash className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            setDrawer((prev) => (prev === 'clipboard' ? 'none' : 'clipboard'));
+          }}
+          title="الحافظة"
+          aria-label="الحافظة"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{
+            color: drawer === 'clipboard' ? accentHex : theme.specialKeyText,
+          }}
+        >
+          <ClipboardList className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            setDrawer((prev) => (prev === 'emoji' ? 'none' : 'emoji'));
+          }}
+          title="جميع الإيموجي والبحث"
+          aria-label="جميع الإيموجي"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{
+            color: drawer === 'emoji' ? accentHex : theme.specialKeyText,
+          }}
+        >
+          <Smile className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+
+        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+
+        <button
+          type="button"
+          onClick={() => {
+            triggerFeedback('modifier');
+            setDrawer((prev) => (prev === 'symbols' ? 'none' : 'symbols'));
+          }}
+          title="جميع الرموز والزخارف"
+          aria-label="جميع الرموز"
+          className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
+          style={{
+            color: drawer === 'symbols' ? accentHex : theme.specialKeyText,
+          }}
+        >
+          <LayoutGrid className="h-[17px] w-[17px]" strokeWidth={1.9} />
+        </button>
+      </div>
+
+      {/* Predictive Text Bar */}
       {settings.predictiveBar && drawer === 'none' && (
         <div
-          className="flex h-[42px] items-center border-b px-1"
+          className="flex h-[40px] items-center border-b px-1"
           style={{
-            backgroundColor: theme.predictiveBg,
+            backgroundColor: isGlass
+              ? theme.isDark
+                ? 'rgba(15, 18, 28, 0.35)'
+                : 'rgba(255, 255, 255, 0.35)'
+              : theme.predictiveBg,
+            backdropFilter: isGlass ? `blur(${settings.glassBlur}px)` : undefined,
             borderColor: theme.predictiveDivider,
           }}
         >
@@ -717,16 +955,15 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
         </div>
       )}
 
-      {/* Main Keyboard Area with optional One-Handed Mode gutter */}
+      {/* Main Keyboard Area */}
       <div className="flex w-full items-stretch">
-        {/* Left gutter if right-handed mode is active */}
         {settings.oneHandedMode === 'right' && drawer === 'none' && (
           <div className="flex w-[16%] shrink-0 flex-col items-center justify-center gap-4 px-1">
             <button
               type="button"
               onClick={() => onUpdateSettings('oneHandedMode', 'off')}
               title="العودة للعرض الكامل"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
               style={{ color: theme.specialKeyText }}
             >
               <Maximize2 className="h-5 w-5" />
@@ -735,7 +972,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               type="button"
               onClick={() => onUpdateSettings('oneHandedMode', 'left')}
               title="نقل لليسار"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
               style={{ color: theme.specialKeyText }}
             >
               <ChevronLeft className="h-6 w-6" />
@@ -743,20 +980,19 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
           </div>
         )}
 
-        {/* Active Keyboard Content (Letters / Emoji Search / Clipboard / Dictation) */}
         <div
           className={
             settings.oneHandedMode !== 'off' && drawer === 'none' ? 'w-[84%]' : 'w-full'
           }
         >
-          {/* DRAWER: EMOJI SEARCH */}
+          {/* DRAWER: ALL EMOJIS & SEARCH */}
           {drawer === 'emoji' && (
             <div
               dir="rtl"
               className="flex flex-col px-2.5 pt-2 pb-1"
               style={{
-                backgroundColor: theme.drawerBg,
-                height: `${Math.round((keyHeightPx * 4 + rowGapPx * 3 + 22))}px`,
+                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
+                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
               }}
             >
               <div className="mb-2 flex items-center gap-2">
@@ -769,8 +1005,8 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     type="text"
                     value={emojiQuery}
                     onChange={(e) => setEmojiQuery(e.target.value)}
-                    placeholder="بحث عن إيموجي (قلب، قهوة، love...)"
-                    className="w-full bg-transparent text-[14px] focus:outline-none"
+                    placeholder="بحث في 320+ إيموجي (قلب، علم، ضحك، coffee...)"
+                    className="w-full bg-transparent text-[13.5px] focus:outline-none"
                     style={{ color: theme.keyText }}
                     autoFocus
                   />
@@ -798,7 +1034,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 </button>
               </div>
 
-              <div className="ios-scroll flex-1 overflow-y-auto">
+              <div className="kb-scroll flex-1 overflow-y-auto">
                 {filteredEmojis.length === 0 ? (
                   <div
                     className="flex h-full items-center justify-center text-[13px] opacity-60"
@@ -810,11 +1046,11 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                   <div className="grid grid-cols-8 gap-1">
                     {filteredEmojis.map((em) => (
                       <button
-                        key={em.char}
+                        key={`${em.category}-${em.char}`}
                         type="button"
                         onClick={() => handleSelectEmoji(em.char)}
                         title={em.nameAr}
-                        className="flex h-9 items-center justify-center rounded-lg text-[24px] transition-transform active:scale-125"
+                        className="flex h-9 items-center justify-center rounded-lg text-[23px] transition-transform active:scale-125"
                       >
                         {em.char}
                       </button>
@@ -823,47 +1059,42 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 )}
               </div>
 
-              {/* Category Tabs */}
-              <div className="mt-1 flex items-center justify-between border-t pt-1" style={{ borderColor: theme.predictiveDivider }}>
+              <div
+                className="mt-1 flex items-center justify-between gap-1 border-t pt-1"
+                style={{ borderColor: theme.predictiveDivider }}
+              >
                 <button
                   type="button"
                   onClick={() => setDrawer('none')}
-                  className="rounded-md px-2 py-1 text-[12px] font-semibold"
+                  className="shrink-0 rounded-md px-2 py-1 text-[12px] font-semibold"
                   style={{ color: theme.specialKeyText }}
                 >
-                  {activeLang === 'ar' ? 'أ ب ج' : 'ABC'}
+                  {activeLangMeta.isRtlScript ? 'أ ب' : 'ABC'}
                 </button>
-                <div className="flex items-center gap-1">
-                  {(
-                    [
-                      ['recent', '🕒'],
-                      ['smileys', '😀'],
-                      ['hearts', '❤️'],
-                      ['nature', '🌿'],
-                      ['food', '☕'],
-                      ['travel', '✈️'],
-                      ['objects', '📱'],
-                    ] as Array<[EmojiEntry['category'], string]>
-                  ).map(([cat, icon]) => (
+                <div className="kb-scroll flex flex-1 items-center gap-0.5 overflow-x-auto">
+                  {EMOJI_CATEGORIES.map((cat) => (
                     <button
-                      key={cat}
+                      key={cat.id}
                       type="button"
                       onClick={() => {
                         setEmojiQuery('');
-                        setEmojiCategory(cat);
+                        setEmojiCategory(cat.id);
                       }}
-                      className={`rounded-md px-1.5 py-0.5 text-[15px] transition-colors ${
-                        emojiCategory === cat && !emojiQuery ? 'bg-black/10 dark:bg-white/15' : 'opacity-65'
+                      title={cat.labelAr}
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[14px] transition-colors ${
+                        emojiCategory === cat.id && !emojiQuery
+                          ? 'bg-black/15 dark:bg-white/20'
+                          : 'opacity-65'
                       }`}
                     >
-                      {icon}
+                      {cat.icon}
                     </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   onClick={handleBackspace}
-                  className="rounded-md p-1.5"
+                  className="shrink-0 rounded-md p-1.5"
                   style={{ color: theme.specialKeyText }}
                   aria-label="حذف"
                 >
@@ -879,8 +1110,8 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               dir="rtl"
               className="flex flex-col px-2.5 pt-2 pb-1.5"
               style={{
-                backgroundColor: theme.drawerBg,
-                height: `${Math.round((keyHeightPx * 4 + rowGapPx * 3 + 22))}px`,
+                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
+                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
               }}
             >
               <div className="mb-2 flex items-center justify-between">
@@ -889,7 +1120,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     سجل الحافظة
                   </span>
                   {!settings.clipboardHistoryEnabled && (
-                    <span className="text-[11px] text-[#FF3B30]">(متوقفة من الإعدادات)</span>
+                    <span className="text-[11px] text-[#FF3B30]">(متوقفة)</span>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -903,7 +1134,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                       className="rounded-[8px] px-2.5 py-1 text-[12px] font-medium text-white"
                       style={{ backgroundColor: accentHex }}
                     >
-                      + نسخ النص الحالي
+                      + نسخ الحالي
                     </button>
                   )}
                   <button
@@ -915,19 +1146,19 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                       color: theme.specialKeyText,
                     }}
                   >
-                    عودة للكيبورد
+                    عودة
                   </button>
                 </div>
               </div>
 
-              <div className="ios-scroll flex-1 space-y-1.5 overflow-y-auto">
+              <div className="kb-scroll flex-1 space-y-1.5 overflow-y-auto">
                 {clipboardItems.length === 0 ? (
                   <div
                     className="flex h-full flex-col items-center justify-center text-center text-[13px] opacity-65"
                     style={{ color: theme.keyText }}
                   >
                     <ClipboardList className="mb-1.5 h-6 w-6 opacity-60" />
-                    <span>الحافظة فارغة. انسخ أي نص ليظهر هنا للّصق السريع.</span>
+                    <span>الحافظة فارغة حالياً.</span>
                   </div>
                 ) : (
                   clipboardItems.map((item) => (
@@ -983,13 +1214,13 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               dir="rtl"
               className="flex flex-col items-center justify-between px-4 py-3"
               style={{
-                backgroundColor: theme.drawerBg,
-                height: `${Math.round((keyHeightPx * 4 + rowGapPx * 3 + 22))}px`,
+                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
+                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
               }}
             >
               <div className="flex w-full items-center justify-between">
                 <span className="text-[13px] font-medium" style={{ color: theme.keyText }}>
-                  الإملاء الصوتي ({langMeta.nameAr})
+                  الإملاء الصوتي ({activeLangMeta.nameAr})
                 </span>
                 <button
                   type="button"
@@ -1023,9 +1254,8 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 </p>
               </div>
 
-              {/* Quick fallback dictation samples for environments without microphone */}
               <div className="flex flex-wrap items-center justify-center gap-1.5">
-                {(activeLang === 'ar'
+                {(activeLangMeta.isRtlScript
                   ? ['مرحباً كيف حالك اليوم؟', 'سأصل خلال عشر دقائق', 'شكراً لتعاونكم']
                   : ['Hello, how is everything going?', 'On my way right now', 'Meeting starts at ten']
                 ).map((sample) => (
@@ -1050,6 +1280,115 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
             </div>
           )}
 
+          {/* DRAWER: ALL UNICODE SYMBOLS (8 Groups) */}
+          {drawer === 'symbols' && (
+            <div
+              dir="rtl"
+              className="flex flex-col px-2.5 pt-2 pb-1.5"
+              style={{
+                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
+                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
+              }}
+            >
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="kb-scroll flex flex-1 items-center gap-1 overflow-x-auto pb-0.5">
+                  {ALL_SYMBOL_GROUPS.map((group) => {
+                    const active = symbolGroupId === group.id;
+                    return (
+                      <button
+                        key={group.id}
+                        type="button"
+                        onClick={() => {
+                          triggerFeedback('modifier');
+                          setSymbolGroupId(group.id);
+                        }}
+                        className="shrink-0 rounded-[8px] px-2.5 py-1 text-[12px] font-medium transition-colors"
+                        style={{
+                          backgroundColor: active ? accentHex : theme.drawerCardBg,
+                          color: active ? '#FFFFFF' : theme.keyText,
+                        }}
+                      >
+                        {group.labelAr}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDrawer('none')}
+                  className="shrink-0 rounded-[8px] px-2.5 py-1 text-[12px] font-medium"
+                  style={{
+                    backgroundColor: theme.specialKeyBg,
+                    color: theme.specialKeyText,
+                  }}
+                >
+                  تم
+                </button>
+              </div>
+
+              <div className="kb-scroll flex-1 overflow-y-auto">
+                <div className="grid grid-cols-7 gap-1.5">
+                  {(
+                    ALL_SYMBOL_GROUPS.find((g) => g.id === symbolGroupId)?.symbols || []
+                  ).map((sym, idx) => (
+                    <button
+                      key={`${sym}-${idx}`}
+                      type="button"
+                      onClick={() => {
+                        triggerFeedback('char');
+                        onChangeText(text + sym);
+                      }}
+                      style={getKeyVisualStyle('char', false)}
+                      className="flex h-10 items-center justify-center text-[17px] font-normal active:opacity-70"
+                    >
+                      {sym}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* DRAWER: QUICK NUMPAD */}
+          {drawer === 'numpad' && (
+            <div
+              dir="ltr"
+              className="flex flex-col justify-between px-2 pt-2 pb-1.5"
+              style={{
+                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
+                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
+              }}
+            >
+              <div className="grid flex-1 grid-cols-4 gap-1.5">
+                {(settings.numeralStyle === 'arabic-indic'
+                  ? ['١', '٢', '٣', '+', '٤', '٥', '٦', '-', '٧', '٨', '٩', '*', '،', '٠', '.', '⌫']
+                  : ['1', '2', '3', '+', '4', '5', '6', '-', '7', '8', '9', '*', ',', '0', '.', '⌫']
+                ).map((item) => {
+                  const isBack = item === '⌫';
+                  const isOp = ['+', '-', '*', ',', '،', '.'].includes(item);
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => {
+                        if (isBack) {
+                          handleBackspace();
+                        } else {
+                          triggerFeedback('char');
+                          onChangeText(text + item);
+                        }
+                      }}
+                      style={getKeyVisualStyle(isBack || isOp ? 'special' : 'char', false)}
+                      className="flex items-center justify-center text-[19px] font-medium tabular-nums active:opacity-75"
+                    >
+                      {isBack ? <Delete className="h-5 w-5" /> : item}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* MAIN KEYBOARD KEYS */}
           {drawer === 'none' && (
             <div
@@ -1060,7 +1399,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               className="relative px-[3px] pt-[8px] pb-[4px]"
               style={{ touchAction: 'none' }}
             >
-              {/* Swipe / Glide SVG Trail Overlay */}
               {isSwiping && swipePathD && (
                 <svg className="pointer-events-none absolute inset-0 z-30 h-full w-full overflow-visible">
                   <path
@@ -1085,7 +1423,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               )}
 
               <div className="flex flex-col" style={{ gap: `${rowGapPx}px` }}>
-                {/* Optional Number Row */}
                 {optionalNumRow && (
                   <div className="flex items-center justify-center gap-[4px]">
                     {optionalNumRow.map((numChar) => (
@@ -1096,11 +1433,9 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                         onPointerDown={(e) => handleKeyPointerDown(numChar, e)}
                         style={{
                           height: `${Math.round(keyHeightPx * 0.78)}px`,
-                          backgroundColor: pressedKey === numChar ? theme.keyActiveBg : theme.keyBg,
-                          color: theme.keyText,
-                          boxShadow: theme.keyShadow,
+                          ...getKeyVisualStyle('char', pressedKey === numChar),
                         }}
-                        className="relative flex flex-1 items-center justify-center rounded-[5px] text-[15px] font-normal tabular-nums"
+                        className="relative flex flex-1 items-center justify-center text-[15px] font-normal tabular-nums"
                       >
                         {numChar}
                       </button>
@@ -1111,12 +1446,12 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 {/* Row 1 */}
                 <div
                   className={`flex items-center justify-center ${
-                    isArabicLayout ? 'gap-[3px]' : 'gap-[5px]'
+                    isWideRtlLayout ? 'gap-[3px]' : 'gap-[5px]'
                   }`}
                 >
                   {letterRows[0].map((ch) => {
                     const display =
-                      activeLang !== 'ar' && layer === 'letters' && shiftState !== 'off'
+                      !activeLangMeta.isRtlScript && layer === 'letters' && shiftState !== 'off'
                         ? ch.toUpperCase()
                         : ch;
                     const isPressed = pressedKey === ch;
@@ -1131,17 +1466,14 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                         onPointerDown={(e) => handleKeyPointerDown(ch, e)}
                         style={{
                           height: `${keyHeightPx}px`,
-                          backgroundColor: isPressed ? theme.keyActiveBg : theme.keyBg,
-                          color: theme.keyText,
-                          boxShadow: theme.keyShadow,
+                          ...getKeyVisualStyle('char', isPressed),
                         }}
-                        className={`relative flex flex-1 items-center justify-center rounded-[5px] font-normal transition-colors duration-75 ${
-                          isArabicLayout ? 'text-[19px]' : 'text-[22px]'
+                        className={`relative flex flex-1 items-center justify-center font-normal transition-all duration-75 ${
+                          isWideRtlLayout ? 'text-[19px]' : 'text-[22px]'
                         }`}
                       >
                         {display}
 
-                        {/* Native iOS Key Popup Preview */}
                         {showPopup && !alternatesOpenFor && (
                           <div
                             className="pointer-events-none absolute -top-[52px] left-1/2 z-40 flex h-[52px] w-[44px] -translate-x-1/2 items-center justify-center rounded-[8px] border text-[28px] shadow-[0_3px_10px_rgba(0,0,0,0.22)]"
@@ -1155,7 +1487,6 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                           </div>
                         )}
 
-                        {/* Long-press Alternate Characters Bar */}
                         {alternatesOpenFor === ch && alts && (
                           <div
                             className="absolute -top-[52px] left-1/2 z-50 flex h-[48px] -translate-x-1/2 items-center gap-1 rounded-[10px] border px-1.5 shadow-[0_6px_18px_rgba(0,0,0,0.25)]"
@@ -1184,10 +1515,10 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                   })}
                 </div>
 
-                {/* Row 2 (Authentic half-key inset on 9-key English QWERTY) */}
+                {/* Row 2 */}
                 <div
                   className={`flex items-center justify-center ${
-                    isArabicLayout
+                    isWideRtlLayout
                       ? 'gap-[3.5px]'
                       : letterRows[1].length === 9
                       ? 'gap-[5px] px-[18px]'
@@ -1196,7 +1527,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 >
                   {letterRows[1].map((ch) => {
                     const display =
-                      activeLang !== 'ar' && layer === 'letters' && shiftState !== 'off'
+                      !activeLangMeta.isRtlScript && layer === 'letters' && shiftState !== 'off'
                         ? ch.toUpperCase()
                         : ch;
                     const isPressed = pressedKey === ch;
@@ -1211,12 +1542,10 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                         onPointerDown={(e) => handleKeyPointerDown(ch, e)}
                         style={{
                           height: `${keyHeightPx}px`,
-                          backgroundColor: isPressed ? theme.keyActiveBg : theme.keyBg,
-                          color: theme.keyText,
-                          boxShadow: theme.keyShadow,
+                          ...getKeyVisualStyle('char', isPressed),
                         }}
-                        className={`relative flex flex-1 items-center justify-center rounded-[5px] font-normal transition-colors duration-75 ${
-                          isArabicLayout ? 'text-[19px]' : 'text-[22px]'
+                        className={`relative flex flex-1 items-center justify-center font-normal transition-all duration-75 ${
+                          isWideRtlLayout ? 'text-[19px]' : 'text-[22px]'
                         }`}
                       >
                         {display}
@@ -1265,10 +1594,9 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                 {/* Row 3 */}
                 <div
                   className={`flex items-center justify-center ${
-                    isArabicLayout ? 'gap-[3.5px]' : 'gap-[5px]'
+                    isWideRtlLayout ? 'gap-[3.5px]' : 'gap-[5px]'
                   }`}
                 >
-                  {/* Shift / Symbol Sub-layer Key */}
                   {showShiftKey && (
                     <button
                       type="button"
@@ -1282,17 +1610,12 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                       }}
                       style={{
                         height: `${keyHeightPx}px`,
-                        backgroundColor:
-                          layer === 'letters' && shiftState !== 'off'
-                            ? theme.keyBg
-                            : theme.specialKeyBg,
-                        color:
-                          layer === 'letters' && shiftState !== 'off'
-                            ? theme.keyText
-                            : theme.specialKeyText,
-                        boxShadow: theme.keyShadow,
+                        ...getKeyVisualStyle(
+                          layer === 'letters' && shiftState !== 'off' ? 'char' : 'special',
+                          false
+                        ),
                       }}
-                      className="mr-[3px] flex w-[42px] shrink-0 items-center justify-center rounded-[5px] text-[14px] font-medium active:opacity-75"
+                      className="mr-[3px] flex w-[42px] shrink-0 items-center justify-center text-[14px] font-medium active:opacity-75"
                       aria-label="Shift"
                     >
                       {layer === 'letters' ? (
@@ -1314,10 +1637,9 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     </button>
                   )}
 
-                  {/* Row 3 Characters */}
                   {letterRows[2].map((ch) => {
                     const display =
-                      activeLang !== 'ar' && layer === 'letters' && shiftState !== 'off'
+                      !activeLangMeta.isRtlScript && layer === 'letters' && shiftState !== 'off'
                         ? ch.toUpperCase()
                         : ch;
                     const isPressed = pressedKey === ch;
@@ -1332,12 +1654,10 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                         onPointerDown={(e) => handleKeyPointerDown(ch, e)}
                         style={{
                           height: `${keyHeightPx}px`,
-                          backgroundColor: isPressed ? theme.keyActiveBg : theme.keyBg,
-                          color: theme.keyText,
-                          boxShadow: theme.keyShadow,
+                          ...getKeyVisualStyle('char', isPressed),
                         }}
-                        className={`relative flex flex-1 items-center justify-center rounded-[5px] font-normal transition-colors duration-75 ${
-                          isArabicLayout ? 'text-[18px]' : 'text-[22px]'
+                        className={`relative flex flex-1 items-center justify-center font-normal transition-all duration-75 ${
+                          isWideRtlLayout ? 'text-[18px]' : 'text-[22px]'
                         }`}
                       >
                         {display}
@@ -1382,24 +1702,21 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     );
                   })}
 
-                  {/* Backspace Key */}
                   <button
                     type="button"
                     onClick={handleBackspace}
                     style={{
                       height: `${keyHeightPx}px`,
-                      backgroundColor: theme.specialKeyBg,
-                      color: theme.specialKeyText,
-                      boxShadow: theme.keyShadow,
+                      ...getKeyVisualStyle('special', false),
                     }}
-                    className="ml-[3px] flex w-[40px] shrink-0 items-center justify-center rounded-[5px] active:bg-white active:text-black"
+                    className="ml-[3px] flex w-[40px] shrink-0 items-center justify-center active:opacity-75"
                     aria-label="حذف"
                   >
                     <Delete className="h-[19px] w-[19px]" strokeWidth={1.9} />
                   </button>
                 </div>
 
-                {/* Row 4: [123] [Emoji] [Space] [Return] */}
+                {/* Row 4 */}
                 <div className="flex items-center gap-[5px]">
                   <button
                     type="button"
@@ -1409,17 +1726,15 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     }}
                     style={{
                       height: `${keyHeightPx}px`,
-                      backgroundColor: theme.specialKeyBg,
-                      color: theme.specialKeyText,
-                      boxShadow: theme.keyShadow,
+                      ...getKeyVisualStyle('special', false),
                     }}
-                    className="flex w-[46px] shrink-0 items-center justify-center rounded-[5px] text-[15px] font-normal active:opacity-75"
+                    className="flex w-[46px] shrink-0 items-center justify-center text-[15px] font-normal active:opacity-75"
                   >
                     {layer === 'letters'
-                      ? activeLang === 'ar'
+                      ? activeLangMeta.isRtlScript
                         ? '١٢٣'
                         : '123'
-                      : activeLang === 'ar'
+                      : activeLangMeta.isRtlScript
                       ? 'أ ب ج'
                       : 'ABC'}
                   </button>
@@ -1432,11 +1747,9 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     }}
                     style={{
                       height: `${keyHeightPx}px`,
-                      backgroundColor: theme.specialKeyBg,
-                      color: theme.specialKeyText,
-                      boxShadow: theme.keyShadow,
+                      ...getKeyVisualStyle('special', false),
                     }}
-                    className="flex w-[40px] shrink-0 items-center justify-center rounded-[5px] active:opacity-75"
+                    className="flex w-[40px] shrink-0 items-center justify-center active:opacity-75"
                     aria-label="الإيموجي والبحث"
                   >
                     <Smile className="h-[20px] w-[20px]" strokeWidth={1.8} />
@@ -1447,17 +1760,16 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     onClick={handleSpace}
                     style={{
                       height: `${keyHeightPx}px`,
-                      backgroundColor: theme.keyBg,
-                      color: theme.keyText,
-                      boxShadow: theme.keyShadow,
+                      ...getKeyVisualStyle('char', false),
                     }}
-                    className="flex flex-1 items-center justify-center rounded-[5px] text-[15px] font-normal active:opacity-75"
+                    className="flex flex-1 items-center justify-center text-[15px] font-normal active:opacity-75"
                   >
-                    <span>{langMeta.spaceLabel}</span>
+                    <span>{activeLangMeta.spaceLabel}</span>
                     {settings.simultaneousMultilingual &&
                       settings.enabledLanguages.length > 1 && (
                         <span className="ml-1.5 text-[10px] opacity-45">
-                          ({settings.enabledLanguages.map((l) => l.toUpperCase()).join('·')})
+                          ({settings.enabledLanguages.slice(0, 3).map((l) => l.toUpperCase()).join('·')}
+                          {settings.enabledLanguages.length > 3 ? '+' : ''})
                         </span>
                       )}
                   </button>
@@ -1467,13 +1779,11 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
                     onClick={handleReturn}
                     style={{
                       height: `${keyHeightPx}px`,
-                      backgroundColor: text.trim().length > 0 ? accentHex : theme.specialKeyBg,
-                      color: text.trim().length > 0 ? '#FFFFFF' : theme.specialKeyText,
-                      boxShadow: theme.keyShadow,
+                      ...getKeyVisualStyle(text.trim().length > 0 ? 'primary' : 'special', false),
                     }}
-                    className="flex w-[86px] shrink-0 items-center justify-center rounded-[5px] text-[15px] font-medium transition-colors active:opacity-80"
+                    className="flex w-[86px] shrink-0 items-center justify-center text-[15px] font-medium transition-colors active:opacity-80"
                   >
-                    {langMeta.returnLabel}
+                    {activeLangMeta.returnLabel}
                   </button>
                 </div>
               </div>
@@ -1481,14 +1791,13 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
           )}
         </div>
 
-        {/* Right gutter if left-handed mode is active */}
         {settings.oneHandedMode === 'left' && drawer === 'none' && (
           <div className="flex w-[16%] shrink-0 flex-col items-center justify-center gap-4 px-1">
             <button
               type="button"
               onClick={() => onUpdateSettings('oneHandedMode', 'off')}
               title="العودة للعرض الكامل"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
               style={{ color: theme.specialKeyText }}
             >
               <Maximize2 className="h-5 w-5" />
@@ -1497,7 +1806,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               type="button"
               onClick={() => onUpdateSettings('oneHandedMode', 'right')}
               title="نقل لليمين"
-              className="flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-black/10 dark:hover:bg-white/10"
               style={{ color: theme.specialKeyText }}
             >
               <ChevronRight className="h-6 w-6" />
@@ -1506,18 +1815,19 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
         )}
       </div>
 
-      {/* iPhone X+ Safe Area Bottom Bar (Globe + Clipboard | Home Indicator | Dictation Mic) */}
-      <div className="flex h-[48px] items-center justify-between px-4 pt-1 pb-2">
-        <div className="flex items-center gap-3">
+      {/* Bottom Utility Strip */}
+      <div className="flex h-[46px] items-center justify-between px-4 pt-1 pb-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCycleLanguage}
-            title="تبديل اللغة"
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity active:opacity-50"
+            title={`تبديل اللغة (${activeLangMeta.nameAr})`}
+            className="flex h-9 items-center gap-1 rounded-full px-1.5 transition-opacity active:opacity-50"
             style={{ color: theme.specialKeyText }}
             aria-label="تبديل اللغة"
           >
-            <Globe className="h-[22px] w-[22px]" strokeWidth={1.7} />
+            <Globe className="h-[20px] w-[20px]" strokeWidth={1.7} />
+            <span className="text-[11px] font-semibold uppercase opacity-70">{activeLang}</span>
           </button>
 
           <button
@@ -1533,13 +1843,12 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
             }}
             aria-label="الحافظة"
           >
-            <ClipboardList className="h-[20px] w-[20px]" strokeWidth={1.7} />
+            <ClipboardList className="h-[19px] w-[19px]" strokeWidth={1.7} />
           </button>
         </div>
 
-        {/* Classic iPhone Home Indicator */}
         <div
-          className="h-[5px] w-[128px] rounded-full opacity-30"
+          className="h-[5px] w-[124px] rounded-full opacity-30"
           style={{ backgroundColor: theme.keyText }}
         />
 
@@ -1562,7 +1871,7 @@ export const IOSKeyboard: React.FC<IOSKeyboardProps> = ({
               }}
               aria-label="الإملاء الصوتي"
             >
-              <Mic className="h-[22px] w-[22px]" strokeWidth={1.7} />
+              <Mic className="h-[20px] w-[20px]" strokeWidth={1.7} />
             </button>
           ) : (
             <div className="w-9" />

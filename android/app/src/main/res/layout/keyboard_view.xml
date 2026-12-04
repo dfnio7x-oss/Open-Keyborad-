@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#CFD3DA"
+    android:layoutDirection="ltr"
+    android:orientation="vertical"
+    android:paddingBottom="6dp">
+
+    <!-- شريط الأدوات العلوي (مطابق للصورة: ميكروفون | إعدادات | لوحة | أرقام | الحافظة | إيموجي | جميع الرموز) -->
+    <LinearLayout
+        android:id="@+id/toolbar_row"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="#D8DCE2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <ImageButton
+            android:id="@+id/btn_tool_mic"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="الإملاء الصوتي"
+            android:src="@android:drawable/ic_btn_speak_now"
+            android:tint="#3C3C43" />
+
+        <ImageButton
+            android:id="@+id/btn_tool_settings"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="الإعدادات"
+            android:src="@android:drawable/ic_menu_preferences"
+            android:tint="#3C3C43" />
+
+        <ImageButton
+            android:id="@+id/btn_tool_layout"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="تبديل الكيبورد"
+            android:src="@android:drawable/ic_menu_sort_by_size"
+            android:tint="#3C3C43" />
+
+        <Button
+            android:id="@+id/btn_tool_numpad"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="123"
+            android:textColor="#3C3C43"
+            android:textSize="13sp" />
+
+        <ImageButton
+            android:id="@+id/btn_tool_clipboard"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="الحافظة"
+            android:src="@android:drawable/ic_menu_agenda"
+            android:tint="#3C3C43" />
+
+        <Button
+            android:id="@+id/btn_tool_emoji"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="☺"
+            android:textColor="#3C3C43"
+            android:textSize="17sp" />
+
+        <!-- زر جميع الرموز (بجانب الإيموجي والحافظة) -->
+        <Button
+            android:id="@+id/btn_tool_symbols"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:text="⊞"
+            android:textColor="#007AFF"
+            android:textSize="17sp" />
+    </LinearLayout>
+
+    <!-- لوحة جميع الرموز والزخارف والعمليات (تفتح عند الضغط على زر الرموز) -->
+    <LinearLayout
+        android:id="@+id/panel_symbols"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:visibility="gone">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/symbols_grid_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- لوحة الحافظة السريعة (تفتح عند الضغط على زر الحافظة) -->
+    <LinearLayout
+        android:id="@+id/panel_clipboard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="8dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/clipboard_items_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <!-- حاوية مفاتيح الأحرف الأساسية -->
+    <LinearLayout
+        android:id="@+id/keys_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="3dp"
+        android:paddingTop="6dp">
+
+        <!-- صف تجريبي للأحرف -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:orientation="horizontal">
+
+            <Button
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:layout_weight="1"
+                android:background="#FFFFFF"
+                android:tag="key"
+                android:text="ض"
+                android:textColor="#000000" />
+
+            <Button
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:layout_weight="1"
+                android:background="#FFFFFF"
+                android:tag="key"
+                android:text="ص"
+                android:textColor="#000000" />
+
+            <Button
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:layout_weight="1"
+                android:background="#FFFFFF"
+                android:tag="key"
+                android:text="ث"
+                android:textColor="#000000" />
+        </LinearLayout>
+
+        <!-- صف التحكم: Shift + حذف -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_shift"
+                android:layout_width="46dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:background="#AEB3BE"
+                android:contentDescription="Shift"
+                android:src="@android:drawable/arrow_up_float" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/btn_backspace"
+                android:layout_width="46dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:background="#AEB3BE"
+                android:contentDescription="Backspace"
+                android:src="@android:drawable/ic_input_delete" />
+        </LinearLayout>
+
+        <!-- الصف السفلي: تبديل اللغة + المسافة + الإنتر -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_globe"
+                android:layout_width="46dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:background="#AEB3BE"
+                android:contentDescription="تبديل اللغة"
+                android:src="@android:drawable/ic_menu_mapmode" />
+
+            <Button
+                android:id="@+id/btn_space"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:layout_weight="1"
+                android:background="#FFFFFF"
+                android:text="مسافة"
+                android:textColor="#000000" />
+
+            <Button
+                android:id="@+id/btn_enter"
+                style="@style/Widget.AppCompat.Button.Borderless"
+                android:layout_width="86dp"
+                android:layout_height="match_parent"
+                android:layout_margin="2dp"
+                android:background="#007AFF"
+                android:text="تم"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

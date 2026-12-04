@@ -1,14 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronsUpDown } from 'lucide-react';
 
-interface IOSSwitchProps {
+interface ToggleSwitchProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   ariaLabel: string;
-  accentHex?: string;
 }
 
-export const IOSSwitch: React.FC<IOSSwitchProps> = ({
+export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   checked,
   onChange,
   ariaLabel,
@@ -39,19 +38,19 @@ export interface DropdownOption<T extends string> {
   swatch?: string;
 }
 
-interface IOSDropdownProps<T extends string> {
+interface SettingsDropdownProps<T extends string> {
   value: T;
   options: DropdownOption<T>[];
   onChange: (val: T) => void;
   ariaLabel: string;
 }
 
-export function IOSDropdown<T extends string>({
+export function SettingsDropdown<T extends string>({
   value,
   options,
   onChange,
   ariaLabel,
-}: IOSDropdownProps<T>) {
+}: SettingsDropdownProps<T>) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -99,7 +98,7 @@ export function IOSDropdown<T extends string>({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-1.5 min-w-[210px] overflow-hidden rounded-[14px] border border-black/8 bg-white/95 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#2C2C2E]/95"
+          className="absolute left-0 top-full z-50 mt-1.5 min-w-[215px] overflow-hidden rounded-[14px] border border-black/8 bg-white/95 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#2C2C2E]/95"
         >
           {options.map((opt) => {
             const selected = opt.value === value;
@@ -137,14 +136,14 @@ export function IOSDropdown<T extends string>({
   );
 }
 
-interface IOSIconBadgeProps {
+interface SettingsIconBadgeProps {
   color: string;
   children: React.ReactNode;
 }
 
-export const IOSIconBadge: React.FC<IOSIconBadgeProps> = ({ color, children }) => (
+export const SettingsIconBadge: React.FC<SettingsIconBadgeProps> = ({ color, children }) => (
   <span
-    className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-[7px] text-white shadow-xs"
+    className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-white shadow-xs"
     style={{ backgroundColor: color }}
   >
     {children}

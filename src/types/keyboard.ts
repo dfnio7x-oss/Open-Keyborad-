@@ -1,14 +1,36 @@
-export type LanguageCode = 'ar' | 'en' | 'fr' | 'es';
+export type LanguageCode =
+  | 'ar'
+  | 'en'
+  | 'fr'
+  | 'es'
+  | 'de'
+  | 'tr'
+  | 'it'
+  | 'pt'
+  | 'ru'
+  | 'ur'
+  | 'fa'
+  | 'id';
+
+export type KeyboardStyleId =
+  | 'classic'
+  | 'glass'
+  | 'minimal'
+  | 'mechanical'
+  | 'neon'
+  | 'rounded';
 
 export type KeyboardThemeId =
-  | 'ios-light'
-  | 'ios-dark'
+  | 'classic-light'
+  | 'classic-dark'
   | 'midnight-blue'
   | 'sage-mint'
   | 'warm-sand'
-  | 'plum-nocturne';
+  | 'plum-nocturne'
+  | 'aurora-ocean'
+  | 'obsidian-carbon';
 
-export type AccentColorId = 'blue' | 'indigo' | 'emerald' | 'rose' | 'amber';
+export type AccentColorId = 'blue' | 'indigo' | 'emerald' | 'rose' | 'amber' | 'cyan';
 
 export type KeyboardHeightPreset = 'compact' | 'standard' | 'tall';
 
@@ -38,18 +60,34 @@ export interface LearnedWordEntry {
   lastUsed: number;
 }
 
+export type EmojiCategory =
+  | 'recent'
+  | 'smileys'
+  | 'people'
+  | 'nature'
+  | 'food'
+  | 'activities'
+  | 'travel'
+  | 'objects'
+  | 'symbols'
+  | 'flags';
+
 export interface EmojiEntry {
   char: string;
   nameAr: string;
   nameEn: string;
   keywords: string[];
-  category: 'recent' | 'smileys' | 'hearts' | 'nature' | 'food' | 'travel' | 'objects';
+  category: EmojiCategory;
 }
 
 export interface KeyboardSettings {
-  // Appearance
+  // Appearance & Style
+  keyboardStyle: KeyboardStyleId;
   themeId: KeyboardThemeId;
   accentColor: AccentColorId;
+  keyRadius: number; // 3 to 18 px
+  glassOpacity: number; // 0.1 to 0.45
+  glassBlur: number; // 8 to 24 px
   heightPreset: KeyboardHeightPreset;
   customHeightScale: number; // 0.85 to 1.2
   oneHandedMode: OneHandedMode;
@@ -78,7 +116,7 @@ export interface KeyboardSettings {
 
   // Privacy
   localProcessingOnly: boolean;
-  incognitoMode: boolean; // Pause learning & clipboard recording
+  incognitoMode: boolean;
   excludeSensitiveFields: boolean;
 }
 
@@ -101,8 +139,7 @@ export interface KeyboardThemePalette {
   popupBorder: string;
   drawerBg: string;
   drawerCardBg: string;
-  swatchTop: string;
-  swatchBottom: string;
+  glassGradient: string;
 }
 
 export interface PredictionCandidate {

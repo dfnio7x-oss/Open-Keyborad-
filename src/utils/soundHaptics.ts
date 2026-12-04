@@ -5,7 +5,9 @@ let audioCtx: AudioContext | null = null;
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
-    const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioContextClass) {
       audioCtx = new AudioContextClass();
     }
@@ -24,7 +26,12 @@ const VOLUME_MAP: Record<SoundVolume, number> = {
 
 export type KeyClickKind = 'char' | 'space' | 'delete' | 'modifier';
 
-export function playIOSKeySound(enabled: boolean, volume: SoundVolume, kind: KeyClickKind = 'char') {
+export function unlockAudioContext(): boolean {
+  const ctx = getAudioContext();
+  return Boolean(ctx);
+}
+
+export function playKeySound(enabled: boolean, volume: SoundVolume, kind: KeyClickKind = 'char') {
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
@@ -33,7 +40,6 @@ export function playIOSKeySound(enabled: boolean, volume: SoundVolume, kind: Key
     const now = ctx.currentTime;
     const gainLevel = VOLUME_MAP[volume] ?? 0.16;
 
-    // Synthesize crisp short percussive iOS Tock / Click
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
@@ -57,7 +63,6 @@ export function playIOSKeySound(enabled: boolean, volume: SoundVolume, kind: Key
     }
 
     filter.Q.setValueAtTime(1.4, now);
-
     gain.gain.setValueAtTime(gainLevel, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
 
@@ -68,7 +73,7 @@ export function playIOSKeySound(enabled: boolean, volume: SoundVolume, kind: Key
     osc.start(now);
     osc.stop(now + 0.026);
   } catch {
-    // Ignore audio errors if blocked by browser autoplay policy
+    // Ignore audio errors
   }
 }
 

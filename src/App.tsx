@@ -4,8 +4,8 @@ import {
   DEFAULT_SHORTCUTS,
   KEYBOARD_THEMES,
 } from './data/dictionaries';
-import { IOSSettings } from './components/IOSSettings';
-import { IPhoneSandbox } from './components/IPhoneSandbox';
+import { KeyboardSettingsView } from './components/KeyboardSettingsView';
+import { PhonePreview } from './components/PhonePreview';
 import {
   ClipboardItem,
   KeyboardSettings,
@@ -15,10 +15,10 @@ import {
 } from './types/keyboard';
 
 const STORAGE_KEYS = {
-  settings: 'ios_kb_settings_v1',
-  shortcuts: 'ios_kb_shortcuts_v1',
-  clipboard: 'ios_kb_clipboard_v1',
-  learned: 'ios_kb_learned_v1',
+  settings: 'smart_kb_settings_v2',
+  shortcuts: 'smart_kb_shortcuts_v2',
+  clipboard: 'smart_kb_clipboard_v2',
+  learned: 'smart_kb_learned_v2',
 };
 
 const INITIAL_CLIPBOARD: ClipboardItem[] = [
@@ -30,12 +30,22 @@ const INITIAL_CLIPBOARD: ClipboardItem[] = [
   },
   {
     id: 'clip-2',
-    text: 'https://apple.com/ios/keyboard',
+    text: 'مرحباً بك في لوحة المفاتيح الذكية ✨',
     createdAt: Date.now() - 360000,
   },
 ];
 
 function loadFromStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return { ...fallback, ...JSON.parse(raw) } as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadArrayFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
@@ -50,17 +60,16 @@ export default function App() {
     loadFromStorage<KeyboardSettings>(STORAGE_KEYS.settings, DEFAULT_SETTINGS)
   );
   const [shortcuts, setShortcuts] = useState<TextShortcut[]>(() =>
-    loadFromStorage<TextShortcut[]>(STORAGE_KEYS.shortcuts, DEFAULT_SHORTCUTS)
+    loadArrayFromStorage<TextShortcut[]>(STORAGE_KEYS.shortcuts, DEFAULT_SHORTCUTS)
   );
   const [clipboardItems, setClipboardItems] = useState<ClipboardItem[]>(() =>
-    loadFromStorage<ClipboardItem[]>(STORAGE_KEYS.clipboard, INITIAL_CLIPBOARD)
+    loadArrayFromStorage<ClipboardItem[]>(STORAGE_KEYS.clipboard, INITIAL_CLIPBOARD)
   );
   const [learnedWords, setLearnedWords] = useState<Record<string, LearnedWordEntry>>(() =>
-    loadFromStorage<Record<string, LearnedWordEntry>>(STORAGE_KEYS.learned, {})
+    loadArrayFromStorage<Record<string, LearnedWordEntry>>(STORAGE_KEYS.learned, {})
   );
   const [mobileSandboxOpen, setMobileSandboxOpen] = useState(false);
 
-  // Sync dark class on <html> with selected iOS theme
   useEffect(() => {
     const isDark = KEYBOARD_THEMES[settings.themeId]?.isDark ?? false;
     document.documentElement.classList.toggle('dark', isDark);
@@ -70,7 +79,7 @@ export default function App() {
     try {
       localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
   }, [settings]);
 
@@ -186,12 +195,11 @@ export default function App() {
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-[var(--ios-bg-grouped)] text-[var(--ios-label)] transition-colors duration-200"
+      className="min-h-screen bg-[var(--kb-bg-grouped)] text-[var(--kb-label)] transition-colors duration-200"
     >
       <div className="mx-auto flex max-w-[1320px] flex-col lg:flex-row lg:items-start lg:gap-10 lg:px-8 lg:py-6">
-        {/* Primary Direct View: Apple iOS Settings Screen (No Main Menu) */}
-        <div className="w-full lg:w-[56%] lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-[var(--ios-separator)] lg:bg-[var(--ios-bg-grouped)] lg:shadow-sm">
-          <IOSSettings
+        <div className="w-full lg:w-[56%] lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-[var(--kb-separator)] lg:bg-[var(--kb-bg-grouped)] lg:shadow-sm">
+          <KeyboardSettingsView
             settings={settings}
             onUpdateSettings={handleUpdateSettings}
             onResetSettings={handleResetSettings}
@@ -208,9 +216,8 @@ export default function App() {
           />
         </div>
 
-        {/* Desktop Sticky Live iPhone Preview & Keyboard */}
         <aside className="hidden lg:sticky lg:top-6 lg:flex lg:w-[44%] lg:justify-center">
-          <IPhoneSandbox
+          <PhonePreview
             settings={settings}
             onUpdateSettings={handleUpdateSettings}
             shortcuts={shortcuts}
@@ -224,11 +231,10 @@ export default function App() {
         </aside>
       </div>
 
-      {/* Mobile Slide-Up Live Keyboard Test Sheet */}
       {mobileSandboxOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-xs lg:hidden">
           <div className="flex max-h-[96vh] w-full justify-center overflow-y-auto p-2 pt-6">
-            <IPhoneSandbox
+            <PhonePreview
               settings={settings}
               onUpdateSettings={handleUpdateSettings}
               shortcuts={shortcuts}
