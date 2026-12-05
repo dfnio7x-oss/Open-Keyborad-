@@ -8,13 +8,19 @@ import {
   TextShortcut,
 } from '../types/keyboard';
 
+export const APP_VERSION = 'v1.0.0';
+
 export const DEFAULT_SETTINGS: KeyboardSettings = {
+  appColorMode: 'light',
   keyboardStyle: 'classic',
   themeId: 'classic-light',
   accentColor: 'blue',
   keyRadius: 6,
   glassOpacity: 0.22,
-  glassBlur: 16,
+  glassBlur: 14,
+  customBgEnabled: true,
+  customBgDim: 0.34,
+  customBgKeyAlpha: 0.56,
   heightPreset: 'standard',
   customHeightScale: 1.0,
   oneHandedMode: 'off',

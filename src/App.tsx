@@ -1,18 +1,23 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DEFAULT_SETTINGS,
   DEFAULT_SHORTCUTS,
-  KEYBOARD_THEMES,
 } from './data/dictionaries';
 import { KeyboardSettingsView } from './components/KeyboardSettingsView';
 import { PhonePreview } from './components/PhonePreview';
 import {
   ClipboardItem,
+  CustomBgMedia,
   KeyboardSettings,
   LanguageCode,
   LearnedWordEntry,
   TextShortcut,
 } from './types/keyboard';
+import {
+  clearCustomBgMedia,
+  loadCustomBgMedia,
+  saveCustomBgMedia,
+} from './utils/mediaStorage';
 
 const STORAGE_KEYS = {
   settings: 'smart_kb_settings_v2',
@@ -48,6 +53,24 @@ function loadSettingsFromStorage(): KeyboardSettings {
     else if (merged.numeralStyle !== 'arabic' && merged.numeralStyle !== 'indic') {
       merged.numeralStyle = DEFAULT_SETTINGS.numeralStyle;
     }
+
+    // Isolate appColorMode from keyboard theme
+    if (merged.appColorMode !== 'light' && merged.appColorMode !== 'dark') {
+      merged.appColorMode = DEFAULT_SETTINGS.appColorMode;
+    }
+
+    // Validate custom background controls
+    merged.customBgEnabled = typeof merged.customBgEnabled === 'boolean' ? merged.customBgEnabled : true;
+    merged.customBgDim =
+      typeof merged.customBgDim === 'number' && merged.customBgDim >= 0 && merged.customBgDim <= 0.85
+        ? merged.customBgDim
+        : DEFAULT_SETTINGS.customBgDim;
+    merged.customBgKeyAlpha =
+      typeof merged.customBgKeyAlpha === 'number' &&
+      merged.customBgKeyAlpha >= 0.2 &&
+      merged.customBgKeyAlpha <= 0.95
+        ? merged.customBgKeyAlpha
+        : DEFAULT_SETTINGS.customBgKeyAlpha;
 
     // Restrict enabledLanguages to ['ar', 'en'] only
     const validLangs = Array.isArray(merged.enabledLanguages)
@@ -93,12 +116,36 @@ export default function App() {
     }
     return clean;
   });
+  const [customBgMedia, setCustomBgMedia] = useState<CustomBgMedia | null>(null);
+  const activeBgUrlRef = useRef<string | null>(null);
   const [mobileSandboxOpen, setMobileSandboxOpen] = useState(false);
 
+  // Isolate app & chat dark mode strictly to appColorMode (never keyboard theme)
   useEffect(() => {
-    const isDark = KEYBOARD_THEMES[settings.themeId]?.isDark ?? false;
-    document.documentElement.classList.toggle('dark', isDark);
-  }, [settings.themeId]);
+    document.documentElement.classList.toggle('dark', settings.appColorMode === 'dark');
+  }, [settings.appColorMode]);
+
+  // Load saved custom MP4/PNG/GIF background from IndexedDB on mount
+  useEffect(() => {
+    let cancelled = false;
+    void loadCustomBgMedia().then((media) => {
+      if (cancelled) {
+        if (media?.url) URL.revokeObjectURL(media.url);
+        return;
+      }
+      if (media?.url) {
+        activeBgUrlRef.current = media.url;
+      }
+      setCustomBgMedia(media);
+    });
+    return () => {
+      cancelled = true;
+      if (activeBgUrlRef.current) {
+        URL.revokeObjectURL(activeBgUrlRef.current);
+        activeBgUrlRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -138,6 +185,25 @@ export default function App() {
     },
     []
   );
+
+  const handleUploadCustomBg = useCallback(async (file: File) => {
+    const media = await saveCustomBgMedia(file);
+    if (activeBgUrlRef.current) {
+      URL.revokeObjectURL(activeBgUrlRef.current);
+    }
+    activeBgUrlRef.current = media.url;
+    setCustomBgMedia(media);
+    setSettings((prev) => ({ ...prev, customBgEnabled: true }));
+  }, []);
+
+  const handleClearCustomBg = useCallback(async () => {
+    await clearCustomBgMedia();
+    if (activeBgUrlRef.current) {
+      URL.revokeObjectURL(activeBgUrlRef.current);
+      activeBgUrlRef.current = null;
+    }
+    setCustomBgMedia(null);
+  }, []);
 
   const handleResetSettings = useCallback(() => {
     setSettings(DEFAULT_SETTINGS);
@@ -205,14 +271,6 @@ export default function App() {
     });
   }, []);
 
-  const handleDeleteLearnedWord = useCallback((key: string) => {
-    setLearnedWords((prev) => {
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-  }, []);
-
   const handleClearLearnedWords = useCallback(() => {
     setLearnedWords({});
   }, []);
@@ -234,9 +292,10 @@ export default function App() {
             clipboardItems={clipboardItems}
             onClearClipboard={handleClearClipboard}
             onDeleteClipboardItem={handleDeleteClipboardItem}
-            learnedWords={learnedWords}
-            onDeleteLearnedWord={handleDeleteLearnedWord}
             onClearLearnedWords={handleClearLearnedWords}
+            customBgMedia={customBgMedia}
+            onUploadCustomBg={handleUploadCustomBg}
+            onClearCustomBg={handleClearCustomBg}
             onOpenMobileKeyboard={() => setMobileSandboxOpen(true)}
           />
         </div>
@@ -252,6 +311,7 @@ export default function App() {
             onCopyToClipboard={handleCopyToClipboard}
             onDeleteClipboardItem={handleDeleteClipboardItem}
             onTogglePinClipboard={handleTogglePinClipboard}
+            customBgMedia={customBgMedia}
           />
         </aside>
       </div>
@@ -269,6 +329,7 @@ export default function App() {
               onCopyToClipboard={handleCopyToClipboard}
               onDeleteClipboardItem={handleDeleteClipboardItem}
               onTogglePinClipboard={handleTogglePinClipboard}
+              customBgMedia={customBgMedia}
               onCloseMobile={() => setMobileSandboxOpen(false)}
             />
           </div>

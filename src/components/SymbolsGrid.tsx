@@ -26,7 +26,7 @@ function getSymbolGridSpanClass(sym: string): string {
   return 'col-span-1 text-[17px]';
 }
 
-export const SymbolsGrid: React.FC<SymbolsGridProps> = ({
+export const SymbolsGrid: React.FC<SymbolsGridProps> = React.memo(({
   theme,
   accentHex,
   isGlass,
@@ -159,4 +159,7 @@ export const SymbolsGrid: React.FC<SymbolsGridProps> = ({
       </div>
     </div>
   );
-};
+});
+
+SymbolsGrid.displayName = 'SymbolsGrid';
+

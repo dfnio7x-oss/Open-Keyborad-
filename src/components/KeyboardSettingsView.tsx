@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -7,14 +7,17 @@ import {
   ClipboardList,
   Eye,
   EyeOff,
+  Film,
   Globe,
   Hand,
   Hash,
+  Image as ImageIcon,
   Keyboard,
   Languages,
   Layers,
   Lock,
   Mic,
+  Moon,
   Palette,
   Plus,
   RotateCcw,
@@ -23,14 +26,15 @@ import {
   Sparkles,
   Trash2,
   Type,
+  Upload,
   Vibrate,
   Volume2,
   Waves,
   Wrench,
-  X,
 } from 'lucide-react';
 import {
   ACCENT_COLORS,
+  APP_VERSION,
   KEYBOARD_STYLES,
   KEYBOARD_THEMES,
   LANGUAGE_META,
@@ -38,11 +42,11 @@ import {
 import {
   AccentColorId,
   ClipboardItem,
+  CustomBgMedia,
   KeyboardHeightPreset,
   KeyboardSettings,
   KeyboardThemeId,
   LanguageCode,
-  LearnedWordEntry,
   NumeralStyle,
   OneHandedMode,
   SoundVolume,
@@ -61,9 +65,10 @@ interface KeyboardSettingsViewProps {
   clipboardItems: ClipboardItem[];
   onClearClipboard: () => void;
   onDeleteClipboardItem: (id: string) => void;
-  learnedWords: Record<string, LearnedWordEntry>;
-  onDeleteLearnedWord: (key: string) => void;
   onClearLearnedWords: () => void;
+  customBgMedia: CustomBgMedia | null;
+  onUploadCustomBg: (file: File) => Promise<void>;
+  onClearCustomBg: () => Promise<void>;
   onOpenMobileKeyboard?: () => void;
 }
 
@@ -74,7 +79,6 @@ type SettingsCategoryPage =
   | 'languages'
   | 'clipboard_shortcuts'
   | 'privacy'
-  | 'learned'
   | 'troubleshoot';
 
 export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
@@ -87,9 +91,10 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   clipboardItems,
   onClearClipboard,
   onDeleteClipboardItem,
-  learnedWords,
-  onDeleteLearnedWord,
   onClearLearnedWords,
+  customBgMedia,
+  onUploadCustomBg,
+  onClearCustomBg,
   onOpenMobileKeyboard,
 }) => {
   const [page, setPage] = useState<SettingsCategoryPage>('root');
@@ -98,10 +103,26 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const [diagStatus, setDiagStatus] = useState<string | null>(null);
   const [iconError, setIconError] = useState(false);
+  const [bgUploadError, setBgUploadError] = useState<string | null>(null);
+  const [isUploadingBg, setIsUploadingBg] = useState(false);
+  const customBgInputRef = useRef<HTMLInputElement>(null);
 
-  const learnedList = Object.entries(learnedWords).sort(
-    ([, a], [, b]) => b.count - a.count
-  );
+  const handleCustomBgFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBgUploadError(null);
+    setIsUploadingBg(true);
+    try {
+      await onUploadCustomBg(file);
+    } catch (err) {
+      setBgUploadError(
+        err instanceof Error ? err.message : 'تعذر تحميل الملف. جرّب ملف MP4 أو PNG أو GIF آخر.'
+      );
+    } finally {
+      setIsUploadingBg(false);
+    }
+  };
 
   const currentStyleMeta =
     KEYBOARD_STYLES.find((s) => s.id === settings.keyboardStyle) || KEYBOARD_STYLES[0];
@@ -347,10 +368,153 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
             </section>
           )}
 
+          {/* Custom Media Background (MP4 / PNG / GIF) */}
+          <section>
+            <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
+              خلفية الكيبورد المخصصة (صورة / GIF / MP4)
+            </h3>
+            <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
+              <input
+                ref={customBgInputRef}
+                type="file"
+                accept="video/mp4,video/webm,image/png,image/jpeg,image/webp,image/gif,.mp4,.webm,.png,.jpg,.jpeg,.webp,.gif"
+                onChange={handleCustomBgFileChange}
+                className="hidden"
+              />
+              <div className="flex min-h-[54px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5">
+                <div className="flex items-center gap-3">
+                  <SettingsIconBadge color="#007AFF">
+                    <ImageIcon className="h-4 w-4" />
+                  </SettingsIconBadge>
+                  <div>
+                    <div className="text-[15.5px] font-medium text-black dark:text-white">
+                      رفع صورة أو GIF أو فيديو MP4
+                    </div>
+                    <div className="text-[12px] text-[var(--kb-secondary-label)]">
+                      تظهر كخلفية حية داخل الكيبورد فقط
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={isUploadingBg}
+                  onClick={() => customBgInputRef.current?.click()}
+                  className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[10px] bg-[#007AFF] px-3 py-1.5 text-[13.5px] font-medium text-white transition-opacity active:opacity-80 disabled:opacity-50 dark:bg-[#0A84FF]"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{isUploadingBg ? 'جاري الحفظ...' : customBgMedia ? 'تغيير' : 'اختيار ملف'}</span>
+                </button>
+              </div>
+
+              {bgUploadError && (
+                <div className="border-b border-[var(--kb-separator)] bg-[#FF3B30]/10 px-4 py-2.5 text-[13px] text-[#FF3B30]">
+                  {bgUploadError}
+                </div>
+              )}
+
+              {customBgMedia && (
+                <>
+                  <div className="flex items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-[8px] border border-black/10 bg-black/10 dark:border-white/15">
+                        {customBgMedia.kind === 'video' ? (
+                          <video
+                            src={customBgMedia.url}
+                            autoPlay
+                            loop
+                            muted
+                            playsInline
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <img
+                            src={customBgMedia.url}
+                            alt="معاينة الخلفية المخصصة"
+                            className="h-full w-full object-cover"
+                          />
+                        )}
+                        <span className="absolute right-1 bottom-1 flex h-4 w-4 items-center justify-center rounded bg-black/60 text-white">
+                          {customBgMedia.kind === 'video' ? (
+                            <Film className="h-2.5 w-2.5" />
+                          ) : (
+                            <ImageIcon className="h-2.5 w-2.5" />
+                          )}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-[14px] font-medium text-black dark:text-white">
+                          {customBgMedia.fileName}
+                        </div>
+                        <div className="text-[12px] text-[var(--kb-secondary-label)]">
+                          {customBgMedia.kind === 'video' ? 'خلفية فيديو متحركة' : 'خلفية صورة / GIF'}
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void onClearCustomBg()}
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#FF3B30] hover:bg-[#FF3B30]/10"
+                      aria-label="إزالة الخلفية المخصصة"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+
+                  <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
+                    <span className="text-[15.5px]">تفعيل الخلفية المخصصة</span>
+                    <ToggleSwitch
+                      checked={settings.customBgEnabled}
+                      onChange={(val) => onUpdateSettings('customBgEnabled', val)}
+                      ariaLabel="تفعيل الخلفية المخصصة"
+                    />
+                  </div>
+
+                  <div className="border-b border-[var(--kb-separator)] px-4 py-3">
+                    <div className="mb-1.5 flex items-center justify-between text-[14px]">
+                      <span>تعتيم الخلفية لوضوح الأحرف</span>
+                      <span className="tabular-nums font-medium text-[#007AFF]">
+                        {Math.round(settings.customBgDim * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={10}
+                      max={75}
+                      step={1}
+                      value={Math.round(settings.customBgDim * 100)}
+                      onChange={(e) => onUpdateSettings('customBgDim', Number(e.target.value) / 100)}
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#E5E5EA] accent-[#007AFF] dark:bg-[#3A3A3C]"
+                    />
+                  </div>
+
+                  <div className="px-4 py-3">
+                    <div className="mb-1.5 flex items-center justify-between text-[14px]">
+                      <span>شفافية المفاتيح فوق الخلفية</span>
+                      <span className="tabular-nums font-medium text-[#007AFF]">
+                        {Math.round(settings.customBgKeyAlpha * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={25}
+                      max={90}
+                      step={1}
+                      value={Math.round(settings.customBgKeyAlpha * 100)}
+                      onChange={(e) =>
+                        onUpdateSettings('customBgKeyAlpha', Number(e.target.value) / 100)
+                      }
+                      className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#E5E5EA] accent-[#007AFF] dark:bg-[#3A3A3C]"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+          </section>
+
           {/* Colors & Geometry */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الألوان والزوايا
+              ألوان الكيبورد والزوايا
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -358,13 +522,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#5856D6">
                     <Palette className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">السمة اللونية</span>
+                  <span className="text-[16px]">لون الكيبورد</span>
                 </div>
                 <SettingsDropdown
                   value={settings.themeId}
                   options={themeOptions}
                   onChange={(val) => onUpdateSettings('themeId', val)}
-                  ariaLabel="اختيار السمة اللونية"
+                  ariaLabel="اختيار لون الكيبورد"
                 />
               </div>
 
@@ -424,6 +588,33 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   value={settings.keyRadius}
                   onChange={(e) => onUpdateSettings('keyRadius', Number(e.target.value))}
                   className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-[#E5E5EA] accent-[#007AFF] dark:bg-[#3A3A3C]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Independent App Appearance Mode */}
+          <section>
+            <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
+              مظهر شاشة التطبيق والدردشة
+            </h3>
+            <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
+              <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2">
+                <div className="flex items-center gap-3">
+                  <SettingsIconBadge color="#1C1C1E">
+                    <Moon className="h-4 w-4" />
+                  </SettingsIconBadge>
+                  <div>
+                    <div className="text-[16px]">الوضع الداكن للتطبيق</div>
+                    <div className="text-[12px] text-[var(--kb-secondary-label)]">
+                      منفصل تماماً عن ألوان الكيبورد
+                    </div>
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={settings.appColorMode === 'dark'}
+                  onChange={(val) => onUpdateSettings('appColorMode', val ? 'dark' : 'light')}
+                  ariaLabel="الوضع الداكن للتطبيق"
                 />
               </div>
             </div>
@@ -962,18 +1153,6 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setPage('learned')}
-              className="flex min-h-[48px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
-            >
-              <span className="pr-[42px] text-[16px]">إدارة القاموس المتعلّم</span>
-              <div className="flex items-center gap-1.5 text-[15px] text-[var(--kb-secondary-label)]">
-                <span className="tabular-nums">{learnedList.length} كلمة</span>
-                <ChevronLeft className="h-4 w-4" />
-              </div>
-            </button>
-
             {!confirmReset ? (
               <button
                 type="button"
@@ -1013,63 +1192,8 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
             )}
           </div>
           <p className="px-4 text-[12.5px] leading-relaxed text-[var(--kb-secondary-label)]">
-            تبقى جميع بيانات الكتابة والقاموس الشخصي وسجل الحافظة مخزنة محلياً على جهازك فقط.
+            تبقى جميع بيانات الكتابة وسجل الحافظة مخزنة محلياً على جهازك فقط.
           </p>
-        </div>
-      </div>
-    );
-  }
-
-  // SUB-PAGE 6: القاموس المتعلّم
-  if (page === 'learned') {
-    return (
-      <div className="flex flex-col pb-12">
-        <SubHeader
-          title="القاموس المتعلّم"
-          backTo="privacy"
-          rightAction={
-            <button
-              type="button"
-              onClick={onClearLearnedWords}
-              disabled={learnedList.length === 0}
-              className="text-[15px] text-[#FF3B30] disabled:opacity-35"
-            >
-              مسح الكل
-            </button>
-          }
-        />
-        <div className="space-y-4 px-4 pt-5">
-          <div className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
-            {learnedList.length === 0 ? (
-              <div className="px-4 py-8 text-center text-[15px] text-[var(--kb-secondary-label)]">
-                لا توجد كلمات متعلّمة بعد.
-              </div>
-            ) : (
-              learnedList.map(([key, entry], idx) => (
-                <div
-                  key={key}
-                  className={`flex items-center justify-between px-4 py-3 ${
-                    idx < learnedList.length - 1 ? 'border-b border-[var(--kb-separator)]' : ''
-                  }`}
-                >
-                  <div>
-                    <span className="text-[16px] font-medium">{entry.word}</span>
-                    <span className="mr-2 text-[12.5px] text-[var(--kb-secondary-label)] tabular-nums">
-                      {LANGUAGE_META[entry.lang].nameAr} · {entry.count}×
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteLearnedWord(key)}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#8E8E93] hover:text-[#FF3B30]"
-                    aria-label={`حذف ${entry.word}`}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
         </div>
       </div>
     );
@@ -1168,7 +1292,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           <div className="flex items-center gap-3">
             {!iconError ? (
               <img
-                src="/src/assets/images/open_keybord_icon_1796381259096.jpg"
+                src="/src/assets/images/open_keybord_logo_1796469307434.jpg"
                 alt="شعار Open-Keybord"
                 referrerPolicy="no-referrer"
                 onError={() => setIconError(true)}
@@ -1179,13 +1303,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 <Keyboard className="h-6 w-6" />
               </div>
             )}
-            <div>
-              <h1 dir="ltr" className="text-right text-[24px] font-bold tracking-tight text-black dark:text-white sm:text-[28px]">
+            <div dir="ltr" className="flex items-baseline gap-2">
+              <h1 className="text-left text-[24px] font-bold tracking-tight text-black dark:text-white sm:text-[28px]">
                 Open-Keybord
               </h1>
-              <p className="mt-0.5 text-[12.5px] text-[var(--kb-secondary-label)]">
-                إعدادات لوحة المفاتيح · اختر قسماً للتخصيص
-              </p>
+              <span className="text-[14px] font-semibold tabular-nums text-[var(--kb-secondary-label)]">
+                {APP_VERSION}
+              </span>
             </div>
           </div>
           {onOpenMobileKeyboard && (
@@ -1321,8 +1445,8 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <div className="text-[16px] font-medium text-black dark:text-white">
                     الخصوصية والأمان
                   </div>
-                  <div className="text-[12.5px] text-[var(--kb-secondary-label)] tabular-nums">
-                    {settings.incognitoMode ? 'وضع التصفح الخاص نشط' : `القاموس المتعلّم: ${learnedList.length} كلمة`}
+                  <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
+                    {settings.incognitoMode ? 'وضع التصفح الخاص نشط' : 'التحكم بالبيانات والخصوصية'}
                   </div>
                 </div>
               </div>

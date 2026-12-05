@@ -1,6 +1,6 @@
 {
   "name": "Open-Keybord",
-  "description": "Open-Keybord — لوحة مفاتيح ذكية بالعربية والإنجليزية مع أشكال زجاجية ومخصصة، تصحيح تلقائي يتعلم أسلوبك، حافظة، رموز شاملة، وإيموجي أندرويد 16.",
+  "description": "Open-Keybord v1.0.0 — لوحة مفاتيح ذكية بالعربية والإنجليزية مع خلفية مخصصة MP4/PNG/GIF، تصحيح تلقائي ذكي، حافظة، رموز شاملة، وإيموجي Unicode 16.0 الكاملة.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": []
 }

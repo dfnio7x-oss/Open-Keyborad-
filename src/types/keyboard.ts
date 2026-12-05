@@ -1,5 +1,7 @@
 export type LanguageCode = 'ar' | 'en';
 
+export type AppColorMode = 'light' | 'dark';
+
 export type KeyboardStyleId =
   | 'classic'
   | 'glass'
@@ -27,6 +29,13 @@ export type OneHandedMode = 'off' | 'left' | 'right';
 export type NumeralStyle = 'arabic' | 'indic';
 
 export type SoundVolume = 'low' | 'medium' | 'high';
+
+export interface CustomBgMedia {
+  url: string;
+  kind: 'video' | 'image';
+  mimeType: string;
+  fileName: string;
+}
 
 export interface TextShortcut {
   id: string;
@@ -69,12 +78,16 @@ export interface EmojiEntry {
 }
 
 export interface KeyboardSettings {
+  appColorMode: AppColorMode;
   keyboardStyle: KeyboardStyleId;
   themeId: KeyboardThemeId;
   accentColor: AccentColorId;
   keyRadius: number;
   glassOpacity: number;
   glassBlur: number;
+  customBgEnabled: boolean;
+  customBgDim: number;
+  customBgKeyAlpha: number;
   heightPreset: KeyboardHeightPreset;
   customHeightScale: number;
   oneHandedMode: OneHandedMode;

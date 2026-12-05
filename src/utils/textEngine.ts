@@ -50,19 +50,30 @@ export function detectWordLanguage(word: string, fallback: LanguageCode): Langua
   return fallback;
 }
 
+type DictItem = { word: string; lang: LanguageCode; score: number };
+
+let cachedDictKey = '';
+let cachedDictResult: DictItem[] = [];
+
 export function getActiveDictionaries(
   activeLang: LanguageCode,
   enabledLanguages: LanguageCode[],
   simultaneousMultilingual: boolean,
   learnedWords: Record<string, LearnedWordEntry>
-): Array<{ word: string; lang: LanguageCode; score: number }> {
+): DictItem[] {
+  const learnedCount = Object.keys(learnedWords).length;
+  const cacheKey = `${activeLang}|${enabledLanguages.join(',')}|${simultaneousMultilingual}|${learnedCount}`;
+  if (cacheKey === cachedDictKey && cachedDictResult.length > 0) {
+    return cachedDictResult;
+  }
+
   const langsToUse: LanguageCode[] = simultaneousMultilingual
     ? enabledLanguages.length > 0
       ? enabledLanguages
       : [activeLang]
     : [activeLang];
 
-  const seen = new Map<string, { word: string; lang: LanguageCode; score: number }>();
+  const seen = new Map<string, DictItem>();
 
   Object.values(learnedWords).forEach((entry) => {
     if (langsToUse.includes(entry.lang)) {
@@ -86,7 +97,9 @@ export function getActiveDictionaries(
     });
   });
 
-  return Array.from(seen.values());
+  cachedDictKey = cacheKey;
+  cachedDictResult = Array.from(seen.values());
+  return cachedDictResult;
 }
 
 export function getPredictions(params: {
@@ -151,10 +164,11 @@ export function getPredictions(params: {
   const normInput = normalizeArabic(lowerInput);
   const isInputRtl = /[\u0600-\u06FF]/.test(trimmed);
 
-  const completions: Array<{ word: string; lang: LanguageCode; score: number }> = [];
-  const fuzzy: Array<{ word: string; lang: LanguageCode; score: number; dist: number }> = [];
+  const completions: DictItem[] = [];
+  const fuzzy: Array<DictItem & { dist: number }> = [];
 
-  for (const item of dict) {
+  for (let i = 0; i < dict.length; i++) {
+    const item = dict[i];
     const itemIsRtl = LANGUAGE_META[item.lang]?.isRtlScript ?? false;
     if (isInputRtl !== itemIsRtl) continue;
 
@@ -174,13 +188,18 @@ export function getPredictions(params: {
       continue;
     }
 
-    if (smartAutocorrect && trimmed.length >= 2) {
+    if (
+      smartAutocorrect &&
+      trimmed.length >= 2 &&
+      trimmed.length <= 16 &&
+      Math.abs(item.word.length - trimmed.length) <= 2
+    ) {
       const maxDist = trimmed.length <= 4 ? 1 : 2;
       const dist = isInputRtl
         ? editDistance(normInput, normItem)
         : editDistance(lowerInput, lowerItem);
 
-      if (dist > 0 && dist <= maxDist && Math.abs(item.word.length - trimmed.length) <= 2) {
+      if (dist > 0 && dist <= maxDist) {
         const firstBonus = normItem[0] === normInput[0] ? 25 : 0;
         fuzzy.push({
           ...item,

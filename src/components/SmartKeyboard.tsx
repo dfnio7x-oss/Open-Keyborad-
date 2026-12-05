@@ -13,11 +13,9 @@ import {
   Mic,
   MicOff,
   Pin,
-  Search,
   Settings,
   Smile,
   Trash2,
-  X,
 } from 'lucide-react';
 import {
   ACCENT_COLORS,
@@ -30,13 +28,8 @@ import {
   SYMBOL_ROWS,
 } from '../data/dictionaries';
 import {
-  EMOJI_CATEGORIES,
-  EMOJI_DATABASE,
-} from '../data/emojisAndSymbols';
-import {
   ClipboardItem,
-  EmojiCategory,
-  EmojiEntry,
+  CustomBgMedia,
   KeyboardSettings,
   LanguageCode,
   LearnedWordEntry,
@@ -45,6 +38,7 @@ import {
 } from '../types/keyboard';
 import { playKeySound, triggerHapticFeedback } from '../utils/soundHaptics';
 import { decodeSwipePath, getPredictions } from '../utils/textEngine';
+import { EmojiDrawer } from './EmojiDrawer';
 import { SymbolsGrid } from './SymbolsGrid';
 
 interface SmartKeyboardProps {
@@ -59,6 +53,7 @@ interface SmartKeyboardProps {
   onCopyToClipboard: (text: string) => void;
   onDeleteClipboardItem: (id: string) => void;
   onTogglePinClipboard: (id: string) => void;
+  customBgMedia?: CustomBgMedia | null;
   isSensitiveField?: boolean;
   onSubmitReturn?: () => void;
 }
@@ -71,7 +66,7 @@ interface SwipePoint {
   y: number;
 }
 
-export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
+export const SmartKeyboard: React.FC<SmartKeyboardProps> = React.memo(({
   text,
   onChangeText,
   settings,
@@ -83,6 +78,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
   onCopyToClipboard,
   onDeleteClipboardItem,
   onTogglePinClipboard,
+  customBgMedia = null,
   isSensitiveField = false,
   onSubmitReturn,
 }) => {
@@ -90,6 +86,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
   const accent = ACCENT_COLORS[settings.accentColor];
   const accentHex = theme.isDark ? accent.darkHex : accent.hex;
   const isGlass = settings.keyboardStyle === 'glass';
+  const hasCustomBg = Boolean(customBgMedia && settings.customBgEnabled);
 
   const [activeLang, setActiveLang] = useState<LanguageCode>(settings.primaryLanguage);
   const [layer, setLayer] = useState<KeyboardLayer>('letters');
@@ -108,11 +105,11 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
   const [swipePoints, setSwipePoints] = useState<SwipePoint[]>([]);
   const swipedKeysRef = useRef<string[]>([]);
   const pointerStartRef = useRef<{ x: number; y: number; key: string } | null>(null);
+  const lastSamplePointRef = useRef<SwipePoint | null>(null);
+  const swipeRafRef = useRef<number | null>(null);
   const [lastSwipeRange, setLastSwipeRange] = useState<{ start: number; end: number } | null>(null);
   const [swipeCandidates, setSwipeCandidates] = useState<PredictionCandidate[]>([]);
 
-  const [emojiQuery, setEmojiQuery] = useState('');
-  const [emojiCategory, setEmojiCategory] = useState<EmojiCategory>('smileys');
   const [recentEmojis, setRecentEmojis] = useState<string[]>([
     '❤️', '😂', '👍', '🔥', '✨', '🙏', '☕', '🚀', '🇸🇦', '🎉',
   ]);
@@ -477,6 +474,10 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
         y: e.clientY - rect.top,
         key: char,
       };
+      lastSamplePointRef.current = {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+      };
       swipedKeysRef.current = [char];
     }
 
@@ -515,6 +516,13 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
 
     if (distFromStart > 18) {
       clearLongPress();
+
+      const lastSample = lastSamplePointRef.current;
+      if (lastSample && Math.hypot(relX - lastSample.x, relY - lastSample.y) < 10) {
+        return;
+      }
+      lastSamplePointRef.current = { x: relX, y: relY };
+
       if (!isSwiping) {
         setIsSwiping(true);
         setPressedKey(null);
@@ -522,8 +530,14 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           { x: pointerStartRef.current.x, y: pointerStartRef.current.y },
           { x: relX, y: relY },
         ]);
-      } else {
-        setSwipePoints((prev) => [...prev.slice(-45), { x: relX, y: relY }]);
+      } else if (!swipeRafRef.current) {
+        swipeRafRef.current = window.requestAnimationFrame(() => {
+          swipeRafRef.current = null;
+          if (lastSamplePointRef.current) {
+            const pt = lastSamplePointRef.current;
+            setSwipePoints((prev) => [...prev.slice(-36), pt]);
+          }
+        });
       }
 
       const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
@@ -539,6 +553,11 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
 
   const handleKeysAreaPointerUp = () => {
     clearLongPress();
+    if (swipeRafRef.current) {
+      window.cancelAnimationFrame(swipeRafRef.current);
+      swipeRafRef.current = null;
+    }
+    lastSamplePointRef.current = null;
 
     if (alternatesOpenFor) {
       const alts = KEY_ALTERNATES[alternatesOpenFor.toLowerCase()];
@@ -606,29 +625,11 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       : NUMBER_ROWS_ARABIC[0];
   }, [settings.showNumberRow, layer, settings.numeralStyle]);
 
-  const filteredEmojis = useMemo(() => {
-    const q = emojiQuery.trim().toLowerCase();
-    if (q) {
-      return EMOJI_DATABASE.filter(
-        (e) =>
-          e.nameAr.includes(q) ||
-          e.nameEn.toLowerCase().includes(q) ||
-          e.keywords.some((k) => k.toLowerCase().includes(q))
-      );
-    }
-    if (emojiCategory === 'recent') {
-      return recentEmojis
-        .map((ch) => EMOJI_DATABASE.find((e) => e.char === ch))
-        .filter((x): x is EmojiEntry => Boolean(x));
-    }
-    return EMOJI_DATABASE.filter((e) => e.category === emojiCategory);
-  }, [emojiQuery, emojiCategory, recentEmojis]);
-
-  const handleSelectEmoji = (emoji: string) => {
+  const handleSelectEmoji = useCallback((emoji: string) => {
     triggerFeedback('char');
     onChangeText(text + emoji);
     setRecentEmojis((prev) => [emoji, ...prev.filter((e) => e !== emoji)].slice(0, 18));
-  };
+  }, [triggerFeedback, onChangeText, text]);
 
   const scale = settings.customHeightScale;
   const keyHeightPx = Math.round(42 * scale);
@@ -650,11 +651,37 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       ? `${Math.max(settings.keyRadius, 14)}px`
       : `${settings.keyRadius}px`;
 
-  const getKeyVisualStyle = (
+  const getKeyVisualStyle = useCallback((
     kind: 'char' | 'special' | 'primary',
     isPressed: boolean
   ): React.CSSProperties => {
     const baseRadius = effectiveRadius;
+
+    if (hasCustomBg) {
+      const alpha = isPressed
+        ? Math.min(settings.customBgKeyAlpha + 0.2, 0.95)
+        : kind === 'special'
+        ? Math.max(settings.customBgKeyAlpha - 0.14, 0.2)
+        : settings.customBgKeyAlpha;
+      const useDarkKeyText = !theme.isDark && alpha >= 0.45;
+      return {
+        borderRadius: baseRadius,
+        backgroundColor:
+          kind === 'primary'
+            ? accentHex
+            : theme.isDark
+            ? `rgba(18, 20, 26, ${alpha})`
+            : `rgba(255, 255, 255, ${alpha})`,
+        border: '1px solid rgba(255, 255, 255, 0.24)',
+        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.22)',
+        color:
+          kind === 'primary'
+            ? '#FFFFFF'
+            : useDarkKeyText
+            ? '#111111'
+            : '#FFFFFF',
+      };
+    }
 
     if (isGlass) {
       const alpha = isPressed
@@ -668,17 +695,15 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           kind === 'primary'
             ? accentHex
             : theme.isDark
-            ? `rgba(255, 255, 255, ${alpha * 0.55})`
-            : `rgba(255, 255, 255, ${alpha + 0.14})`,
-        backdropFilter: `blur(${settings.glassBlur}px)`,
-        WebkitBackdropFilter: `blur(${settings.glassBlur}px)`,
+            ? `rgba(255, 255, 255, ${alpha * 0.45})`
+            : `rgba(255, 255, 255, ${alpha + 0.16})`,
         border: theme.isDark
           ? '1px solid rgba(255, 255, 255, 0.2)'
           : '1px solid rgba(255, 255, 255, 0.65)',
         borderTop: theme.isDark
           ? '1px solid rgba(255, 255, 255, 0.35)'
           : '1px solid rgba(255, 255, 255, 0.9)',
-        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.12)',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
         color: kind === 'primary' ? '#FFFFFF' : theme.keyText,
       };
     }
@@ -751,27 +776,72 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       color: kind === 'primary' ? '#FFFFFF' : kind === 'special' ? theme.specialKeyText : theme.keyText,
       boxShadow: theme.keyShadow,
     };
-  };
+  }, [
+    effectiveRadius,
+    hasCustomBg,
+    settings.customBgKeyAlpha,
+    settings.keyboardStyle,
+    settings.glassOpacity,
+    isGlass,
+    accentHex,
+    theme,
+  ]);
+
+  const barTextColor = hasCustomBg ? '#FFFFFF' : theme.specialKeyText;
+  const predTextColor = hasCustomBg ? '#FFFFFF' : theme.keyText;
 
   return (
     <div
       dir="ltr"
-      className="keyboard-font relative w-full select-none overflow-visible transition-all duration-150"
+      className="keyboard-font relative w-full select-none overflow-visible"
       style={{
-        background: isGlass ? theme.glassGradient : theme.backdrop,
+        background: hasCustomBg ? '#0A0D14' : isGlass ? theme.glassGradient : theme.backdrop,
+        contain: 'layout style',
       }}
     >
-      {/* Top Utility Toolbar Row (Mic | Theme | Layout | Numpad | Clipboard | Emoji | All Symbols) */}
+      {/* Custom Background Media Layer (MP4 / PNG / GIF) */}
+      {hasCustomBg && customBgMedia && (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          {customBgMedia.kind === 'video' ? (
+            <video
+              key={customBgMedia.url}
+              src={customBgMedia.url}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              key={customBgMedia.url}
+              src={customBgMedia.url}
+              alt={customBgMedia.fileName}
+              className="h-full w-full object-cover"
+            />
+          )}
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundColor: `rgba(0, 0, 0, ${settings.customBgDim})`,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Top Utility Toolbar Row */}
       <div
-        className="flex h-[38px] items-center border-b px-1"
+        className="relative z-10 flex h-[38px] items-center border-b px-1"
         style={{
-          backgroundColor: isGlass
+          backgroundColor: hasCustomBg
+            ? 'rgba(0, 0, 0, 0.34)'
+            : isGlass
             ? theme.isDark
               ? 'rgba(15, 18, 28, 0.45)'
               : 'rgba(255, 255, 255, 0.45)'
             : theme.predictiveBg,
-          backdropFilter: isGlass ? `blur(${settings.glassBlur}px)` : undefined,
-          borderColor: theme.predictiveDivider,
+          backdropFilter: isGlass && !hasCustomBg ? `blur(${settings.glassBlur}px)` : undefined,
+          borderColor: hasCustomBg ? 'rgba(255,255,255,0.16)' : theme.predictiveDivider,
         }}
       >
         <button
@@ -790,13 +860,16 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="الإملاء الصوتي"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60 disabled:opacity-30"
           style={{
-            color: drawer === 'dictation' || isListening ? '#FF3B30' : theme.specialKeyText,
+            color: drawer === 'dictation' || isListening ? '#FF3B30' : barTextColor,
           }}
         >
           <Mic className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -807,12 +880,15 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           title="تبديل السمة (فاتح / داكن)"
           aria-label="تبديل السمة"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
-          style={{ color: theme.specialKeyText }}
+          style={{ color: barTextColor }}
         >
           <Settings className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -830,13 +906,16 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="وضع اليد الواحدة"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
           style={{
-            color: settings.oneHandedMode !== 'off' ? accentHex : theme.specialKeyText,
+            color: settings.oneHandedMode !== 'off' ? accentHex : barTextColor,
           }}
         >
           <Keyboard className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -848,13 +927,16 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="لوحة الأرقام"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
           style={{
-            color: drawer === 'numpad' ? accentHex : theme.specialKeyText,
+            color: drawer === 'numpad' ? accentHex : barTextColor,
           }}
         >
           <Hash className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -866,13 +948,16 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="الحافظة"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
           style={{
-            color: drawer === 'clipboard' ? accentHex : theme.specialKeyText,
+            color: drawer === 'clipboard' ? accentHex : barTextColor,
           }}
         >
           <ClipboardList className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -884,13 +969,16 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="جميع الإيموجي"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
           style={{
-            color: drawer === 'emoji' ? accentHex : theme.specialKeyText,
+            color: drawer === 'emoji' ? accentHex : barTextColor,
           }}
         >
           <Smile className="h-[17px] w-[17px]" strokeWidth={1.9} />
         </button>
 
-        <div className="h-4 w-[1px] shrink-0" style={{ backgroundColor: theme.predictiveDivider }} />
+        <div
+          className="h-4 w-[1px] shrink-0"
+          style={{ backgroundColor: hasCustomBg ? 'rgba(255,255,255,0.18)' : theme.predictiveDivider }}
+        />
 
         <button
           type="button"
@@ -902,7 +990,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
           aria-label="جميع الرموز"
           className="flex h-full flex-1 items-center justify-center transition-opacity active:opacity-60"
           style={{
-            color: drawer === 'symbols' ? accentHex : theme.specialKeyText,
+            color: drawer === 'symbols' ? accentHex : barTextColor,
           }}
         >
           <LayoutGrid className="h-[17px] w-[17px]" strokeWidth={1.9} />
@@ -912,15 +1000,17 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       {/* Predictive Text Bar */}
       {settings.predictiveBar && drawer === 'none' && (
         <div
-          className="flex h-[40px] items-center border-b px-1"
+          className="relative z-10 flex h-[40px] items-center border-b px-1"
           style={{
-            backgroundColor: isGlass
+            backgroundColor: hasCustomBg
+              ? 'rgba(0, 0, 0, 0.28)'
+              : isGlass
               ? theme.isDark
                 ? 'rgba(15, 18, 28, 0.35)'
                 : 'rgba(255, 255, 255, 0.35)'
               : theme.predictiveBg,
-            backdropFilter: isGlass ? `blur(${settings.glassBlur}px)` : undefined,
-            borderColor: theme.predictiveDivider,
+            backdropFilter: isGlass && !hasCustomBg ? `blur(${settings.glassBlur}px)` : undefined,
+            borderColor: hasCustomBg ? 'rgba(255,255,255,0.16)' : theme.predictiveDivider,
           }}
         >
           {predictions.map((cand, idx) => {
@@ -931,7 +1021,11 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                 {idx > 0 && (
                   <div
                     className="h-5 w-[1px] shrink-0"
-                    style={{ backgroundColor: theme.predictiveDivider }}
+                    style={{
+                      backgroundColor: hasCustomBg
+                        ? 'rgba(255,255,255,0.18)'
+                        : theme.predictiveDivider,
+                    }}
                   />
                 )}
                 <button
@@ -940,7 +1034,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                   dir="auto"
                   className="flex h-full flex-1 items-center justify-center truncate px-2 text-[15px] transition-colors active:opacity-60"
                   style={{
-                    color: isCenterAutocorrect ? accentHex : theme.keyText,
+                    color: isCenterAutocorrect ? accentHex : predTextColor,
                     fontWeight: isCenterAutocorrect || cand.type === 'exact' ? 600 : 400,
                   }}
                 >
@@ -955,7 +1049,7 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       )}
 
       {/* Main Keyboard Area */}
-      <div className="flex w-full items-stretch">
+      <div className="relative z-10 flex w-full items-stretch">
         {settings.oneHandedMode === 'right' && drawer === 'none' && (
           <div className="flex w-[16%] shrink-0 flex-col items-center justify-center gap-4 px-1">
             <button
@@ -984,123 +1078,18 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
             settings.oneHandedMode !== 'off' && drawer === 'none' ? 'w-[84%]' : 'w-full'
           }
         >
-          {/* DRAWER: ALL EMOJIS & SEARCH */}
+          {/* DRAWER: ALL 1923+ UNICODE 16.0 EMOJIS & SEARCH */}
           {drawer === 'emoji' && (
-            <div
-              dir="rtl"
-              className="flex flex-col px-2.5 pt-2 pb-1"
-              style={{
-                backgroundColor: isGlass ? 'transparent' : theme.drawerBg,
-                height: `${Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}px`,
-              }}
-            >
-              <div className="mb-2 flex items-center gap-2">
-                <div
-                  className="flex flex-1 items-center gap-2 rounded-[10px] px-2.5 py-1.5"
-                  style={{ backgroundColor: theme.drawerCardBg }}
-                >
-                  <Search className="h-4 w-4 shrink-0 opacity-50" style={{ color: theme.keyText }} />
-                  <input
-                    type="text"
-                    value={emojiQuery}
-                    onChange={(e) => setEmojiQuery(e.target.value)}
-                    placeholder={`بحث في ${EMOJI_DATABASE.length}+ إيموجي وأندرويد 16 (قلب، علم، ضحك...)`}
-                    className="w-full bg-transparent text-[13px] focus:outline-none"
-                    style={{ color: theme.keyText }}
-                    autoFocus
-                  />
-                  {emojiQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setEmojiQuery('')}
-                      className="opacity-60 hover:opacity-100"
-                      style={{ color: theme.keyText }}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawer('none')}
-                  className="rounded-[8px] px-3 py-1.5 text-[13px] font-medium"
-                  style={{
-                    backgroundColor: theme.specialKeyBg,
-                    color: theme.specialKeyText,
-                  }}
-                >
-                  تم
-                </button>
-              </div>
-
-              <div className="kb-scroll flex-1 overflow-y-auto">
-                {filteredEmojis.length === 0 ? (
-                  <div
-                    className="flex h-full items-center justify-center text-[13px] opacity-60"
-                    style={{ color: theme.keyText }}
-                  >
-                    لا توجد نتائج مطابقة لـ "{emojiQuery}"
-                  </div>
-                ) : (
-                  <div className="emoji-font grid grid-cols-8 gap-1">
-                    {filteredEmojis.map((em) => (
-                      <button
-                        key={`${em.category}-${em.char}`}
-                        type="button"
-                        onClick={() => handleSelectEmoji(em.char)}
-                        title={`${em.nameAr} (${em.nameEn})`}
-                        className="flex h-9 items-center justify-center rounded-lg text-[23px] transition-transform active:scale-125"
-                      >
-                        {em.char}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div
-                className="mt-1 flex items-center justify-between gap-1 border-t pt-1"
-                style={{ borderColor: theme.predictiveDivider }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setDrawer('none')}
-                  className="shrink-0 rounded-md px-2 py-1 text-[12px] font-semibold"
-                  style={{ color: theme.specialKeyText }}
-                >
-                  {activeLangMeta.isRtlScript ? 'أ ب' : 'ABC'}
-                </button>
-                <div className="kb-scroll flex flex-1 items-center gap-0.5 overflow-x-auto">
-                  {EMOJI_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => {
-                        setEmojiQuery('');
-                        setEmojiCategory(cat.id);
-                      }}
-                      title={cat.labelAr}
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[14px] transition-colors ${
-                        emojiCategory === cat.id && !emojiQuery
-                          ? 'bg-black/15 dark:bg-white/20'
-                          : 'opacity-65'
-                      }`}
-                    >
-                      {cat.icon}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleBackspace}
-                  className="shrink-0 rounded-md p-1.5"
-                  style={{ color: theme.specialKeyText }}
-                  aria-label="حذف"
-                >
-                  <Delete className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+            <EmojiDrawer
+              theme={theme}
+              isGlassOrCustomBg={isGlass || hasCustomBg}
+              heightPx={Math.round(keyHeightPx * 4 + rowGapPx * 3 + 22)}
+              activeLangIsRtl={activeLangMeta.isRtlScript}
+              recentEmojis={recentEmojis}
+              onSelectEmoji={handleSelectEmoji}
+              onBackspace={handleBackspace}
+              onClose={() => setDrawer('none')}
+            />
           )}
 
           {/* DRAWER: CLIPBOARD HISTORY */}
@@ -1769,18 +1758,18 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       </div>
 
       {/* Bottom Utility Strip */}
-      <div className="flex h-[46px] items-center justify-between px-4 pt-1 pb-2">
+      <div className="relative z-10 flex h-[46px] items-center justify-between px-4 pt-1 pb-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={handleCycleLanguage}
             title={`تبديل اللغة (${activeLangMeta.nameAr})`}
-            className="flex h-9 items-center gap-1 rounded-full px-1.5 transition-opacity active:opacity-50"
-            style={{ color: theme.specialKeyText }}
+            className="flex h-9 items-center gap-1 rounded-full px-1.5 active:opacity-50"
+            style={{ color: barTextColor }}
             aria-label="تبديل اللغة"
           >
             <Globe className="h-[20px] w-[20px]" strokeWidth={1.7} />
-            <span className="text-[11px] font-semibold uppercase opacity-70">{activeLang}</span>
+            <span className="text-[11px] font-semibold uppercase opacity-80">{activeLang}</span>
           </button>
 
           <button
@@ -1790,9 +1779,9 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
               setDrawer((prev) => (prev === 'clipboard' ? 'none' : 'clipboard'));
             }}
             title="الحافظة"
-            className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity active:opacity-50"
+            className="flex h-9 w-9 items-center justify-center rounded-full active:opacity-50"
             style={{
-              color: drawer === 'clipboard' ? accentHex : theme.specialKeyText,
+              color: drawer === 'clipboard' ? accentHex : barTextColor,
             }}
             aria-label="الحافظة"
           >
@@ -1801,8 +1790,8 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
         </div>
 
         <div
-          className="h-[5px] w-[124px] rounded-full opacity-30"
-          style={{ backgroundColor: theme.keyText }}
+          className="h-[5px] w-[124px] rounded-full opacity-35"
+          style={{ backgroundColor: predTextColor }}
         />
 
         <div className="flex items-center gap-2">
@@ -1818,9 +1807,9 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
                 }
               }}
               title="الإملاء الصوتي"
-              className="flex h-9 w-9 items-center justify-center rounded-full transition-opacity active:opacity-50"
+              className="flex h-9 w-9 items-center justify-center rounded-full active:opacity-50"
               style={{
-                color: isListening || drawer === 'dictation' ? '#FF3B30' : theme.specialKeyText,
+                color: isListening || drawer === 'dictation' ? '#FF3B30' : barTextColor,
               }}
               aria-label="الإملاء الصوتي"
             >
@@ -1833,4 +1822,6 @@ export const SmartKeyboard: React.FC<SmartKeyboardProps> = ({
       </div>
     </div>
   );
-};
+});
+
+SmartKeyboard.displayName = 'SmartKeyboard';

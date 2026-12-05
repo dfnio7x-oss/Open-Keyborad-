@@ -10,9 +10,9 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
-import { ACCENT_COLORS, KEYBOARD_THEMES } from '../data/dictionaries';
 import {
   ClipboardItem,
+  CustomBgMedia,
   KeyboardSettings,
   LanguageCode,
   LearnedWordEntry,
@@ -30,6 +30,7 @@ interface PhonePreviewProps {
   onCopyToClipboard: (text: string) => void;
   onDeleteClipboardItem: (id: string) => void;
   onTogglePinClipboard: (id: string) => void;
+  customBgMedia?: CustomBgMedia | null;
   onCloseMobile?: () => void;
 }
 
@@ -39,7 +40,7 @@ interface SentMessage {
   time: string;
 }
 
-export const PhonePreview: React.FC<PhonePreviewProps> = ({
+export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
   settings,
   onUpdateSettings,
   shortcuts,
@@ -49,22 +50,23 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
   onCopyToClipboard,
   onDeleteClipboardItem,
   onTogglePinClipboard,
+  customBgMedia = null,
   onCloseMobile,
 }) => {
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<SentMessage[]>([
     {
       id: 'm1',
-      text: 'جرّب الكتابة، السحب (Swipe)، الشكل الزجاجي Glass، أو اضغط زر الرموز ⊞ والإيموجي.',
+      text: 'جرّب الكتابة، السحب (Swipe)، أو تخصيص خلفية الكيبورد بصورة أو فيديو MP4.',
       time: '9:41',
     },
   ]);
   const [isSensitiveField, setIsSensitiveField] = useState(false);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
-  const theme = KEYBOARD_THEMES[settings.themeId];
-  const accent = ACCENT_COLORS[settings.accentColor];
-  const accentHex = theme.isDark ? accent.darkHex : accent.hex;
+  // تغييرات ألوان الكيبورد تؤثر على الكيبورد فقط؛ مظهر شاشة الدردشة يتبع إعداد التطبيق المستقل
+  const isAppDark = settings.appColorMode === 'dark';
+  const chatAccent = isAppDark ? '#0A84FF' : '#007AFF';
 
   const handleSend = () => {
     const trimmed = draft.trim();
@@ -108,8 +110,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
 
   return (
     <div
-      className={`flex w-full max-w-[393px] flex-col overflow-hidden rounded-[40px] border-[6px] shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-colors duration-200 ${
-        theme.isDark
+      className={`flex w-full max-w-[393px] flex-col overflow-hidden rounded-[40px] border-[6px] shadow-[0_24px_60px_rgba(0,0,0,0.22)] ${
+        isAppDark
           ? 'border-[#2C2C2E] bg-black text-white'
           : 'border-[#1C1C1E] bg-white text-black'
       }`}
@@ -118,7 +120,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       <div
         dir="ltr"
         className={`flex items-center justify-between px-6 pt-3 pb-2 text-[12px] font-semibold ${
-          theme.isDark ? 'bg-black text-white' : 'bg-[#F9F9FB] text-black'
+          isAppDark ? 'bg-black text-white' : 'bg-[#F9F9FB] text-black'
         }`}
       >
         <span className="tabular-nums">9:41</span>
@@ -133,7 +135,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       {/* Preview Header */}
       <div
         className={`flex items-center justify-between border-b px-4 py-2.5 ${
-          theme.isDark
+          isAppDark
             ? 'border-white/10 bg-[#1C1C1E]/85'
             : 'border-black/8 bg-[#F9F9FB]/90'
         }`}
@@ -205,7 +207,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       {/* Messages Feed */}
       <div
         className={`kb-scroll flex h-[175px] flex-col justify-end gap-2 overflow-y-auto px-3.5 py-3 ${
-          theme.isDark ? 'bg-black' : 'bg-white'
+          isAppDark ? 'bg-black' : 'bg-white'
         }`}
       >
         {copiedNotice && (
@@ -218,7 +220,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
             <div
               dir="auto"
               className="rounded-[18px] rounded-br-[4px] px-3.5 py-2 text-[14px] leading-relaxed text-white shadow-xs"
-              style={{ backgroundColor: accentHex }}
+              style={{ backgroundColor: chatAccent }}
             >
               <p>{msg.text}</p>
             </div>
@@ -238,12 +240,12 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
       {/* Composer Bar */}
       <div
         className={`flex items-end gap-2 border-t px-3 py-2 ${
-          theme.isDark ? 'border-white/10 bg-black' : 'border-black/8 bg-white'
+          isAppDark ? 'border-white/10 bg-black' : 'border-black/8 bg-white'
         }`}
       >
         <div
           className={`flex min-h-[38px] flex-1 items-center rounded-[20px] border px-3.5 py-1.5 ${
-            theme.isDark
+            isAppDark
               ? 'border-white/15 bg-[#1C1C1E]'
               : 'border-black/15 bg-[#F9F9FB]'
           }`}
@@ -268,7 +270,13 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
           onClick={handleSend}
           disabled={!draft.trim()}
           aria-label="إرسال"
-          style={{ backgroundColor: draft.trim() ? accentHex : theme.specialKeyBg }}
+          style={{
+            backgroundColor: draft.trim()
+              ? chatAccent
+              : isAppDark
+              ? '#3A3A3C'
+              : '#AEB3BE',
+          }}
           className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full text-white transition-colors disabled:opacity-40"
         >
           <ArrowUp className="h-4 w-4" strokeWidth={2.5} />
@@ -288,9 +296,13 @@ export const PhonePreview: React.FC<PhonePreviewProps> = ({
         onCopyToClipboard={onCopyToClipboard}
         onDeleteClipboardItem={onDeleteClipboardItem}
         onTogglePinClipboard={onTogglePinClipboard}
+        customBgMedia={customBgMedia}
         isSensitiveField={isSensitiveField}
         onSubmitReturn={handleSend}
       />
     </div>
   );
-};
+});
+
+PhonePreview.displayName = 'PhonePreview';
+
