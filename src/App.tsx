@@ -54,6 +54,11 @@ function loadSettingsFromStorage(): KeyboardSettings {
       merged.numeralStyle = DEFAULT_SETTINGS.numeralStyle;
     }
 
+    // Validate appLanguage strictly to Arabic or English
+    if (merged.appLanguage !== 'ar' && merged.appLanguage !== 'en') {
+      merged.appLanguage = DEFAULT_SETTINGS.appLanguage;
+    }
+
     // Isolate appColorMode from keyboard theme
     if (merged.appColorMode !== 'light' && merged.appColorMode !== 'dark') {
       merged.appColorMode = DEFAULT_SETTINGS.appColorMode;
@@ -125,6 +130,12 @@ export default function App() {
     document.documentElement.classList.toggle('dark', settings.appColorMode === 'dark');
   }, [settings.appColorMode]);
 
+  // Sync HTML lang & dir with appLanguage
+  useEffect(() => {
+    document.documentElement.lang = settings.appLanguage;
+    document.documentElement.dir = settings.appLanguage === 'ar' ? 'rtl' : 'ltr';
+  }, [settings.appLanguage]);
+
   // Load saved custom MP4/PNG/GIF background from IndexedDB on mount
   useEffect(() => {
     let cancelled = false;
@@ -185,6 +196,17 @@ export default function App() {
     },
     []
   );
+
+  const handleSwitchAppLanguage = useCallback((lang: LanguageCode) => {
+    setSettings((prev) => ({
+      ...prev,
+      appLanguage: lang,
+      primaryLanguage: lang,
+      enabledLanguages: prev.enabledLanguages.includes(lang)
+        ? prev.enabledLanguages
+        : [...prev.enabledLanguages, lang],
+    }));
+  }, []);
 
   const handleUploadCustomBg = useCallback(async (file: File) => {
     const media = await saveCustomBgMedia(file);
@@ -277,7 +299,7 @@ export default function App() {
 
   return (
     <main
-      dir="rtl"
+      dir={settings.appLanguage === 'ar' ? 'rtl' : 'ltr'}
       className="min-h-screen bg-[var(--kb-bg-grouped)] text-[var(--kb-label)] transition-colors duration-200"
     >
       <div className="mx-auto flex max-w-[1320px] flex-col lg:flex-row lg:items-start lg:gap-10 lg:px-8 lg:py-6">
@@ -285,6 +307,7 @@ export default function App() {
           <KeyboardSettingsView
             settings={settings}
             onUpdateSettings={handleUpdateSettings}
+            onSwitchLanguage={handleSwitchAppLanguage}
             onResetSettings={handleResetSettings}
             shortcuts={shortcuts}
             onAddShortcut={handleAddShortcut}

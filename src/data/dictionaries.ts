@@ -11,6 +11,7 @@ import {
 export const APP_VERSION = 'v1.0.0';
 
 export const DEFAULT_SETTINGS: KeyboardSettings = {
+  appLanguage: 'ar',
   appColorMode: 'light',
   keyboardStyle: 'classic',
   themeId: 'classic-light',

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ClipboardList,
   Eye,
@@ -45,6 +46,7 @@ import {
   CustomBgMedia,
   KeyboardHeightPreset,
   KeyboardSettings,
+  KeyboardStyleId,
   KeyboardThemeId,
   LanguageCode,
   NumeralStyle,
@@ -58,6 +60,7 @@ import { DropdownOption, SettingsDropdown, SettingsIconBadge, ToggleSwitch } fro
 interface KeyboardSettingsViewProps {
   settings: KeyboardSettings;
   onUpdateSettings: <K extends keyof KeyboardSettings>(key: K, value: KeyboardSettings[K]) => void;
+  onSwitchLanguage: (lang: LanguageCode) => void;
   onResetSettings: () => void;
   shortcuts: TextShortcut[];
   onAddShortcut: (trigger: string, replacement: string) => void;
@@ -81,9 +84,39 @@ type SettingsCategoryPage =
   | 'privacy'
   | 'troubleshoot';
 
+const STYLE_EN_META: Record<KeyboardStyleId, { name: string; desc: string }> = {
+  classic: { name: 'Classic Native', desc: 'Crisp keys with subtle bottom bevel' },
+  glass: { name: 'Frosted Glass', desc: 'Translucent glass keys with frosted glow' },
+  minimal: { name: 'Minimalist', desc: 'Clean floating letters with borderless feel' },
+  mechanical: { name: 'Mechanical 3D', desc: 'Deep tactile keys with crisp press depth' },
+  neon: { name: 'Neon Glow', desc: 'Accent-lit border around every key' },
+  rounded: { name: 'Soft Rounded', desc: 'Smooth pill-like keys with comfy spacing' },
+};
+
+const THEME_EN_NAMES: Record<KeyboardThemeId, string> = {
+  'classic-light': 'Classic Light',
+  'classic-dark': 'Classic Dark',
+  'midnight-blue': 'Midnight Blue',
+  'sage-mint': 'Sage Mint',
+  'warm-sand': 'Warm Sand',
+  'plum-nocturne': 'Plum Nocturne',
+  'aurora-ocean': 'Aurora Ocean',
+  'obsidian-carbon': 'Obsidian Carbon',
+};
+
+const ACCENT_EN_NAMES: Record<AccentColorId, string> = {
+  blue: 'Ocean Blue',
+  indigo: 'Royal Indigo',
+  emerald: 'Emerald Green',
+  rose: 'Rose Red',
+  amber: 'Warm Amber',
+  cyan: 'Sky Cyan',
+};
+
 export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   settings,
   onUpdateSettings,
+  onSwitchLanguage,
   onResetSettings,
   shortcuts,
   onAddShortcut,
@@ -97,6 +130,9 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   onClearCustomBg,
   onOpenMobileKeyboard,
 }) => {
+  const isEn = settings.appLanguage === 'en';
+  const t = (ar: string, en: string) => (isEn ? en : ar);
+
   const [page, setPage] = useState<SettingsCategoryPage>('root');
   const [newTrigger, setNewTrigger] = useState('');
   const [newReplacement, setNewReplacement] = useState('');
@@ -105,7 +141,27 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   const [iconError, setIconError] = useState(false);
   const [bgUploadError, setBgUploadError] = useState<string | null>(null);
   const [isUploadingBg, setIsUploadingBg] = useState(false);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const customBgInputRef = useRef<HTMLInputElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLangMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [langMenuOpen]);
 
   const handleCustomBgFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -117,7 +173,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
       await onUploadCustomBg(file);
     } catch (err) {
       setBgUploadError(
-        err instanceof Error ? err.message : 'تعذر تحميل الملف. جرّب ملف MP4 أو PNG أو GIF آخر.'
+        err instanceof Error
+          ? err.message
+          : t(
+              'تعذر تحميل الملف. جرّب ملف MP4 أو PNG أو GIF آخر.',
+              'Failed to load file. Try another MP4, PNG, or GIF file.'
+            )
       );
     } finally {
       setIsUploadingBg(false);
@@ -129,49 +190,51 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   const currentThemeMeta = KEYBOARD_THEMES[settings.themeId];
 
   const themeOptions: DropdownOption<KeyboardThemeId>[] = Object.values(KEYBOARD_THEMES).map(
-    (t) => ({
-      value: t.id,
-      label: t.nameAr,
-      swatch: t.backdrop,
+    (item) => ({
+      value: item.id,
+      label: isEn ? THEME_EN_NAMES[item.id] : item.nameAr,
+      swatch: item.backdrop,
     })
   );
 
   const accentOptions: DropdownOption<AccentColorId>[] = Object.entries(ACCENT_COLORS).map(
     ([id, info]) => ({
       value: id as AccentColorId,
-      label: info.nameAr,
+      label: isEn ? ACCENT_EN_NAMES[id as AccentColorId] : info.nameAr,
       swatch: info.hex,
     })
   );
 
   const heightOptions: DropdownOption<KeyboardHeightPreset>[] = [
-    { value: 'compact', label: 'مضغوط (90%)' },
-    { value: 'standard', label: 'قياسي (100%)' },
-    { value: 'tall', label: 'مريح / كبير (112%)' },
+    { value: 'compact', label: t('مضغوط (90%)', 'Compact (90%)') },
+    { value: 'standard', label: t('قياسي (100%)', 'Standard (100%)') },
+    { value: 'tall', label: t('مريح / كبير (112%)', 'Tall / Comfort (112%)') },
   ];
 
   const oneHandedOptions: DropdownOption<OneHandedMode>[] = [
-    { value: 'off', label: 'إيقاف (العرض الكامل)' },
-    { value: 'right', label: 'اليد اليمنى' },
-    { value: 'left', label: 'اليد اليسرى' },
+    { value: 'off', label: t('إيقاف (العرض الكامل)', 'Off (Full Width)') },
+    { value: 'right', label: t('اليد اليمنى', 'Right-Handed') },
+    { value: 'left', label: t('اليد اليسرى', 'Left-Handed') },
   ];
 
   const soundVolumeOptions: DropdownOption<SoundVolume>[] = [
-    { value: 'low', label: 'هادئ' },
-    { value: 'medium', label: 'متوسط' },
-    { value: 'high', label: 'واضح' },
+    { value: 'low', label: t('هادئ', 'Soft') },
+    { value: 'medium', label: t('متوسط', 'Medium') },
+    { value: 'high', label: t('واضح', 'Loud') },
   ];
 
   const primaryLangOptions: DropdownOption<LanguageCode>[] = settings.enabledLanguages.map(
     (code) => ({
       value: code,
-      label: `${LANGUAGE_META[code].nameAr} (${LANGUAGE_META[code].nativeName})`,
+      label: isEn
+        ? `${code === 'ar' ? 'Arabic' : 'English'} (${LANGUAGE_META[code].nativeName})`
+        : `${LANGUAGE_META[code].nameAr} (${LANGUAGE_META[code].nativeName})`,
     })
   );
 
   const numeralOptions: DropdownOption<NumeralStyle>[] = [
-    { value: 'arabic', label: 'أرقام عربية (1 2 3)' },
-    { value: 'indic', label: 'أرقام هندية (١ ٢ ٣)' },
+    { value: 'arabic', label: t('أرقام عربية (1 2 3)', 'Arabic Numerals (1 2 3)') },
+    { value: 'indic', label: t('أرقام هندية (١ ٢ ٣)', 'Eastern Indic (١ ٢ ٣)') },
   ];
 
   const toggleLanguage = (code: LanguageCode) => {
@@ -209,8 +272,8 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
         onClick={() => setPage(backTo)}
         className="flex min-h-[40px] items-center gap-0.5 text-[16px] font-medium text-[#007AFF] dark:text-[#0A84FF]"
       >
-        <ChevronLeft className="h-5 w-5 rotate-180" />
-        <span>{backTo === 'root' ? 'الإعدادات' : 'رجوع'}</span>
+        <ChevronLeft className={`h-5 w-5 ${isEn ? '' : 'rotate-180'}`} />
+        <span>{backTo === 'root' ? t('الإعدادات', 'Settings') : t('رجوع', 'Back')}</span>
       </button>
       <h2 className="truncate text-[17px] font-semibold text-black dark:text-white">{title}</h2>
       <div className="flex min-w-[64px] justify-end">{rightAction}</div>
@@ -221,12 +284,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'appearance') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="المظهر والأشكال" />
+        <SubHeader title={t('المظهر والأشكال', 'Appearance & Styles')} />
         <div className="space-y-6 px-4 pt-5">
           {/* Keyboard Shape / Style Picker */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              شكل وتصميم الكيبورد
+              {t('شكل وتصميم الكيبورد', 'Keyboard Style & Layout')}
             </h3>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {KEYBOARD_STYLES.map((styleMeta) => {
@@ -242,7 +305,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     key={styleMeta.id}
                     type="button"
                     onClick={() => onUpdateSettings('keyboardStyle', styleMeta.id)}
-                    className={`flex flex-col items-stretch rounded-[14px] bg-[var(--kb-card-bg)] p-2.5 text-right transition-all ${
+                    className={`flex flex-col items-stretch rounded-[14px] bg-[var(--kb-card-bg)] p-2.5 text-start transition-all ${
                       active
                         ? 'ring-2 ring-[#007AFF] dark:ring-[#0A84FF]'
                         : 'border border-[var(--kb-separator)] hover:opacity-95'
@@ -314,10 +377,10 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                       </div>
                     </div>
                     <div className="text-[13.5px] font-semibold text-black dark:text-white">
-                      {styleMeta.nameAr}
+                      {isEn ? STYLE_EN_META[styleMeta.id].name : styleMeta.nameAr}
                     </div>
                     <div className="mt-0.5 text-[11px] leading-snug text-[var(--kb-secondary-label)]">
-                      {styleMeta.descAr}
+                      {isEn ? STYLE_EN_META[styleMeta.id].desc : styleMeta.descAr}
                     </div>
                   </button>
                 );
@@ -329,12 +392,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {settings.keyboardStyle === 'glass' && (
             <section>
               <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-                تخصيص الزجاج الشفاف (Glass)
+                {t('تخصيص الزجاج الشفاف (Glass)', 'Frosted Glass Customization')}
               </h3>
               <div className="rounded-[12px] bg-[var(--kb-card-bg)] px-4 py-3 space-y-4">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-[14px]">
-                    <span>شفافية المفاتيح الزجاجية</span>
+                    <span>{t('شفافية المفاتيح الزجاجية', 'Glass Key Opacity')}</span>
                     <span className="tabular-nums font-medium text-[#007AFF]">
                       {Math.round(settings.glassOpacity * 100)}%
                     </span>
@@ -350,7 +413,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between text-[14px]">
-                    <span>قوة الضبابية (Blur)</span>
+                    <span>{t('قوة الضبابية (Blur)', 'Glass Blur Intensity')}</span>
                     <span className="tabular-nums font-medium text-[#007AFF]">
                       {settings.glassBlur}px
                     </span>
@@ -371,7 +434,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Custom Media Background (MP4 / PNG / GIF) */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              خلفية الكيبورد المخصصة (صورة / GIF / MP4)
+              {t('خلفية الكيبورد المخصصة (صورة / GIF / MP4)', 'Custom Keyboard Background (Image / GIF / MP4)')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <input
@@ -388,10 +451,10 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   </SettingsIconBadge>
                   <div>
                     <div className="text-[15.5px] font-medium text-black dark:text-white">
-                      رفع صورة أو GIF أو فيديو MP4
+                      {t('رفع صورة أو GIF أو فيديو MP4', 'Upload Image, GIF, or MP4 Video')}
                     </div>
                     <div className="text-[12px] text-[var(--kb-secondary-label)]">
-                      تظهر كخلفية حية داخل الكيبورد فقط
+                      {t('تظهر كخلفية حية داخل الكيبورد فقط', 'Applies only inside the keyboard')}
                     </div>
                   </div>
                 </div>
@@ -402,7 +465,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-[10px] bg-[#007AFF] px-3 py-1.5 text-[13.5px] font-medium text-white transition-opacity active:opacity-80 disabled:opacity-50 dark:bg-[#0A84FF]"
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  <span>{isUploadingBg ? 'جاري الحفظ...' : customBgMedia ? 'تغيير' : 'اختيار ملف'}</span>
+                  <span>
+                    {isUploadingBg
+                      ? t('جاري الحفظ...', 'Saving...')
+                      : customBgMedia
+                      ? t('تغيير', 'Change')
+                      : t('اختيار ملف', 'Choose File')}
+                  </span>
                 </button>
               </div>
 
@@ -446,7 +515,9 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                           {customBgMedia.fileName}
                         </div>
                         <div className="text-[12px] text-[var(--kb-secondary-label)]">
-                          {customBgMedia.kind === 'video' ? 'خلفية فيديو متحركة' : 'خلفية صورة / GIF'}
+                          {customBgMedia.kind === 'video'
+                            ? t('خلفية فيديو متحركة', 'Animated video background')
+                            : t('خلفية صورة / GIF', 'Image / GIF background')}
                         </div>
                       </div>
                     </div>
@@ -454,24 +525,26 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                       type="button"
                       onClick={() => void onClearCustomBg()}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#FF3B30] hover:bg-[#FF3B30]/10"
-                      aria-label="إزالة الخلفية المخصصة"
+                      aria-label={t('إزالة الخلفية المخصصة', 'Remove custom background')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
 
                   <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
-                    <span className="text-[15.5px]">تفعيل الخلفية المخصصة</span>
+                    <span className="text-[15.5px]">
+                      {t('تفعيل الخلفية المخصصة', 'Enable Custom Background')}
+                    </span>
                     <ToggleSwitch
                       checked={settings.customBgEnabled}
                       onChange={(val) => onUpdateSettings('customBgEnabled', val)}
-                      ariaLabel="تفعيل الخلفية المخصصة"
+                      ariaLabel={t('تفعيل الخلفية المخصصة', 'Enable custom background')}
                     />
                   </div>
 
                   <div className="border-b border-[var(--kb-separator)] px-4 py-3">
                     <div className="mb-1.5 flex items-center justify-between text-[14px]">
-                      <span>تعتيم الخلفية لوضوح الأحرف</span>
+                      <span>{t('تعتيم الخلفية لوضوح الأحرف', 'Background Dimming')}</span>
                       <span className="tabular-nums font-medium text-[#007AFF]">
                         {Math.round(settings.customBgDim * 100)}%
                       </span>
@@ -489,7 +562,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
 
                   <div className="px-4 py-3">
                     <div className="mb-1.5 flex items-center justify-between text-[14px]">
-                      <span>شفافية المفاتيح فوق الخلفية</span>
+                      <span>{t('شفافية المفاتيح فوق الخلفية', 'Key Opacity')}</span>
                       <span className="tabular-nums font-medium text-[#007AFF]">
                         {Math.round(settings.customBgKeyAlpha * 100)}%
                       </span>
@@ -514,7 +587,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Colors & Geometry */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              ألوان الكيبورد والزوايا
+              {t('ألوان الكيبورد والزوايا', 'Keyboard Colors & Corners')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -522,13 +595,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#5856D6">
                     <Palette className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">لون الكيبورد</span>
+                  <span className="text-[16px]">{t('لون الكيبورد', 'Keyboard Color')}</span>
                 </div>
                 <SettingsDropdown
                   value={settings.themeId}
                   options={themeOptions}
                   onChange={(val) => onUpdateSettings('themeId', val)}
-                  ariaLabel="اختيار لون الكيبورد"
+                  ariaLabel={t('اختيار لون الكيبورد', 'Select keyboard color')}
                 />
               </div>
 
@@ -541,7 +614,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                         key={theme.id}
                         type="button"
                         onClick={() => onUpdateSettings('themeId', theme.id)}
-                        title={theme.nameAr}
+                        title={isEn ? THEME_EN_NAMES[theme.id] : theme.nameAr}
                         className={`flex flex-col items-center gap-1 rounded-xl p-1 transition-all ${
                           active
                             ? 'ring-2 ring-[#007AFF] dark:ring-[#0A84FF]'
@@ -563,19 +636,19 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#FF2D55">
                     <Sparkles className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">لون التمييز</span>
+                  <span className="text-[16px]">{t('لون التمييز', 'Accent Color')}</span>
                 </div>
                 <SettingsDropdown
                   value={settings.accentColor}
                   options={accentOptions}
                   onChange={(val) => onUpdateSettings('accentColor', val)}
-                  ariaLabel="لون التمييز"
+                  ariaLabel={t('لون التمييز', 'Accent Color')}
                 />
               </div>
 
               <div className="px-4 py-3">
                 <div className="mb-1.5 flex items-center justify-between text-[14px]">
-                  <span>استدارة زوايا المفاتيح</span>
+                  <span>{t('استدارة زوايا المفاتيح', 'Key Corner Radius')}</span>
                   <span className="tabular-nums font-medium text-black dark:text-white">
                     {settings.keyRadius}px
                   </span>
@@ -596,7 +669,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Independent App Appearance Mode */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              مظهر شاشة التطبيق والدردشة
+              {t('مظهر شاشة التطبيق والدردشة', 'App & Chat Screen Appearance')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2">
@@ -605,16 +678,16 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     <Moon className="h-4 w-4" />
                   </SettingsIconBadge>
                   <div>
-                    <div className="text-[16px]">الوضع الداكن للتطبيق</div>
+                    <div className="text-[16px]">{t('الوضع الداكن للتطبيق', 'App Dark Mode')}</div>
                     <div className="text-[12px] text-[var(--kb-secondary-label)]">
-                      منفصل تماماً عن ألوان الكيبورد
+                      {t('منفصل تماماً عن ألوان الكيبورد', 'Independent from keyboard colors')}
                     </div>
                   </div>
                 </div>
                 <ToggleSwitch
                   checked={settings.appColorMode === 'dark'}
                   onChange={(val) => onUpdateSettings('appColorMode', val ? 'dark' : 'light')}
-                  ariaLabel="الوضع الداكن للتطبيق"
+                  ariaLabel={t('الوضع الداكن للتطبيق', 'App Dark Mode')}
                 />
               </div>
             </div>
@@ -623,7 +696,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Size & Ergonomics */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الحجم والتخطيط
+              {t('الحجم والتخطيط', 'Size & Ergonomics')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -631,7 +704,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#007AFF">
                     <SlidersHorizontal className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">حجم الكيبورد</span>
+                  <span className="text-[16px]">{t('حجم الكيبورد', 'Keyboard Size')}</span>
                 </div>
                 <SettingsDropdown
                   value={settings.heightPreset}
@@ -643,13 +716,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                       val === 'compact' ? 0.9 : val === 'tall' ? 1.12 : 1.0
                     );
                   }}
-                  ariaLabel="حجم الكيبورد"
+                  ariaLabel={t('حجم الكيبورد', 'Keyboard Size')}
                 />
               </div>
 
               <div className="border-b border-[var(--kb-separator)] px-4 py-3">
                 <div className="mb-1.5 flex items-center justify-between text-[13px] text-[var(--kb-secondary-label)]">
-                  <span>ضبط الارتفاع الدقيق</span>
+                  <span>{t('ضبط الارتفاع الدقيق', 'Fine Height Scale')}</span>
                   <span className="tabular-nums font-medium text-black dark:text-white">
                     {Math.round(settings.customHeightScale * 100)}%
                   </span>
@@ -676,13 +749,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#30B0C7">
                     <Hand className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">الكتابة بيد واحدة</span>
+                  <span className="text-[16px]">{t('الكتابة بيد واحدة', 'One-Handed Mode')}</span>
                 </div>
                 <SettingsDropdown
                   value={settings.oneHandedMode}
                   options={oneHandedOptions}
                   onChange={(val) => onUpdateSettings('oneHandedMode', val)}
-                  ariaLabel="وضع اليد الواحدة"
+                  ariaLabel={t('وضع اليد الواحدة', 'One-Handed Mode')}
                 />
               </div>
 
@@ -691,12 +764,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#FF9500">
                     <Eye className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">معاينة الأحرف عند الضغط</span>
+                  <span className="text-[16px]">{t('معاينة الأحرف عند الضغط', 'Key Popup Preview')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.keyPopupPreview}
                   onChange={(val) => onUpdateSettings('keyPopupPreview', val)}
-                  ariaLabel="معاينة الأحرف عند الضغط"
+                  ariaLabel={t('معاينة الأحرف عند الضغط', 'Key Popup Preview')}
                 />
               </div>
 
@@ -705,12 +778,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#8E8E93">
                     <Hash className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">صف الأرقام الدائم</span>
+                  <span className="text-[16px]">{t('صف الأرقام الدائم', 'Persistent Number Row')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.showNumberRow}
                   onChange={(val) => onUpdateSettings('showNumberRow', val)}
-                  ariaLabel="صف الأرقام الدائم"
+                  ariaLabel={t('صف الأرقام الدائم', 'Persistent Number Row')}
                 />
               </div>
             </div>
@@ -724,11 +797,11 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'typing') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="إعدادات الكتابة" />
+        <SubHeader title={t('إعدادات الكتابة', 'Typing Settings')} />
         <div className="space-y-6 px-4 pt-5">
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الذكاء والتنبؤ
+              {t('الذكاء والتنبؤ', 'Intelligence & Predictions')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -736,12 +809,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#34C759">
                     <Type className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">التصحيح التلقائي الذكي</span>
+                  <span className="text-[16px]">{t('التصحيح التلقائي الذكي', 'Smart Autocorrect')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.smartAutocorrect}
                   onChange={(val) => onUpdateSettings('smartAutocorrect', val)}
-                  ariaLabel="التصحيح التلقائي الذكي"
+                  ariaLabel={t('التصحيح التلقائي الذكي', 'Smart Autocorrect')}
                 />
               </div>
 
@@ -750,12 +823,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#AF52DE">
                     <BookOpen className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">التعلّم من أسلوب المستخدم</span>
+                  <span className="text-[16px]">{t('التعلّم من أسلوب المستخدم', 'Adaptive Style Learning')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.learnUserStyle}
                   onChange={(val) => onUpdateSettings('learnUserStyle', val)}
-                  ariaLabel="التعلّم من أسلوب المستخدم"
+                  ariaLabel={t('التعلّم من أسلوب المستخدم', 'Adaptive Style Learning')}
                 />
               </div>
 
@@ -764,12 +837,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#007AFF">
                     <Sparkles className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">شريط الاقتراحات التنبؤية</span>
+                  <span className="text-[16px]">{t('شريط الاقتراحات التنبؤية', 'Predictive Suggestion Bar')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.predictiveBar}
                   onChange={(val) => onUpdateSettings('predictiveBar', val)}
-                  ariaLabel="الاقتراحات التنبؤية"
+                  ariaLabel={t('الاقتراحات التنبؤية', 'Predictive Suggestion Bar')}
                 />
               </div>
 
@@ -778,12 +851,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#5AC8FA">
                     <Waves className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">الكتابة بالسحب (Swipe / Glide)</span>
+                  <span className="text-[16px]">{t('الكتابة بالسحب (Swipe / Glide)', 'Swipe / Glide Typing')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.swipeTyping}
                   onChange={(val) => onUpdateSettings('swipeTyping', val)}
-                  ariaLabel="الكتابة بالسحب"
+                  ariaLabel={t('الكتابة بالسحب', 'Swipe Typing')}
                 />
               </div>
 
@@ -792,12 +865,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#FF3B30">
                     <Mic className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">الإملاء الصوتي</span>
+                  <span className="text-[16px]">{t('الإملاء الصوتي', 'Voice Dictation')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.voiceDictation}
                   onChange={(val) => onUpdateSettings('voiceDictation', val)}
-                  ariaLabel="الإملاء الصوتي"
+                  ariaLabel={t('الإملاء الصوتي', 'Voice Dictation')}
                 />
               </div>
             </div>
@@ -805,7 +878,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
 
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الأصوات والاهتزاز والمساعدات
+              {t('الأصوات والاهتزاز والمساعدات', 'Sound, Haptics & Helpers')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -813,23 +886,25 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#007AFF">
                     <Volume2 className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">أصوات نقر المفاتيح</span>
+                  <span className="text-[16px]">{t('أصوات نقر المفاتيح', 'Key Click Sounds')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.keyClickSounds}
                   onChange={(val) => onUpdateSettings('keyClickSounds', val)}
-                  ariaLabel="أصوات نقر المفاتيح"
+                  ariaLabel={t('أصوات نقر المفاتيح', 'Key Click Sounds')}
                 />
               </div>
 
               {settings.keyClickSounds && (
                 <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
-                  <span className="pr-[42px] text-[16px]">مستوى صوت المفاتيح</span>
+                  <span className="rtl:pr-[42px] ltr:pl-[42px] text-[16px]">
+                    {t('مستوى صوت المفاتيح', 'Key Sound Volume')}
+                  </span>
                   <SettingsDropdown
                     value={settings.soundVolume}
                     options={soundVolumeOptions}
                     onChange={(val) => onUpdateSettings('soundVolume', val)}
-                    ariaLabel="مستوى صوت المفاتيح"
+                    ariaLabel={t('مستوى صوت المفاتيح', 'Key Sound Volume')}
                   />
                 </div>
               )}
@@ -839,30 +914,34 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#34C759">
                     <Vibrate className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">الاهتزاز اللمسي (Haptics)</span>
+                  <span className="text-[16px]">{t('الاهتزاز اللمسي (Haptics)', 'Haptic Feedback')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.hapticFeedback}
                   onChange={(val) => onUpdateSettings('hapticFeedback', val)}
-                  ariaLabel="الاهتزاز اللمسي"
+                  ariaLabel={t('الاهتزاز اللمسي', 'Haptic Feedback')}
                 />
               </div>
 
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
-                <span className="pr-[42px] text-[16px]">تكبير الحرف الأول تلقائياً</span>
+                <span className="rtl:pr-[42px] ltr:pl-[42px] text-[16px]">
+                  {t('تكبير الحرف الأول تلقائياً', 'Auto-Capitalization')}
+                </span>
                 <ToggleSwitch
                   checked={settings.autoCapitalization}
                   onChange={(val) => onUpdateSettings('autoCapitalization', val)}
-                  ariaLabel="تكبير الحرف الأول"
+                  ariaLabel={t('تكبير الحرف الأول', 'Auto-Capitalization')}
                 />
               </div>
 
               <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2">
-                <span className="pr-[42px] text-[16px]">نقطة "." بالضغط مرتين على المسافة</span>
+                <span className="rtl:pr-[42px] ltr:pl-[42px] text-[16px]">
+                  {t('نقطة "." بالضغط مرتين على المسافة', 'Double-Space "." Shortcut')}
+                </span>
                 <ToggleSwitch
                   checked={settings.doubleSpacePeriod}
                   onChange={(val) => onUpdateSettings('doubleSpacePeriod', val)}
-                  ariaLabel="نقطة المسافة المزدوجة"
+                  ariaLabel={t('نقطة المسافة المزدوجة', 'Double-Space Period')}
                 />
               </div>
             </div>
@@ -876,7 +955,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'languages') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="اللغات والتخطيطات" />
+        <SubHeader title={t('اللغات والتخطيطات', 'Languages & Layouts')} />
         <div className="space-y-6 px-4 pt-5">
           <section>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
@@ -885,12 +964,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#007AFF">
                     <Languages className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">الكتابة بعدة لغات معاً</span>
+                  <span className="text-[16px]">{t('الكتابة بعدة لغات معاً', 'Multilingual Typing')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.simultaneousMultilingual}
                   onChange={(val) => onUpdateSettings('simultaneousMultilingual', val)}
-                  ariaLabel="الكتابة بعدة لغات في وقت واحد"
+                  ariaLabel={t('الكتابة بعدة لغات في وقت واحد', 'Multilingual Typing')}
                 />
               </div>
 
@@ -899,34 +978,42 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#30B0C7">
                     <Globe className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">اللغة الأساسية عند الفتح</span>
+                  <span className="text-[16px]">{t('اللغة الأساسية عند الفتح', 'Default Keyboard Language')}</span>
                 </div>
                 <SettingsDropdown
                   value={settings.primaryLanguage}
                   options={primaryLangOptions}
                   onChange={(val) => onUpdateSettings('primaryLanguage', val)}
-                  ariaLabel="اللغة الأساسية"
+                  ariaLabel={t('اللغة الأساسية', 'Default Keyboard Language')}
                 />
               </div>
 
               <div className="flex min-h-[48px] items-center justify-between gap-3 px-4 py-2">
-                <span className="pr-[42px] text-[16px]">تنسيق الأرقام</span>
+                <span className="rtl:pr-[42px] ltr:pl-[42px] text-[16px]">
+                  {t('تنسيق الأرقام', 'Numeral Style')}
+                </span>
                 <SettingsDropdown
                   value={settings.numeralStyle}
                   options={numeralOptions}
                   onChange={(val) => onUpdateSettings('numeralStyle', val)}
-                  ariaLabel="تنسيق الأرقام"
+                  ariaLabel={t('تنسيق الأرقام', 'Numeral Style')}
                 />
               </div>
             </div>
             <p className="mt-2 px-4 text-[12.5px] leading-relaxed text-[var(--kb-secondary-label)]">
-              يتعرّف الكيبورد على جميع اللغات المفعّلة في الوقت نفسه عند الكتابة أو السحب، ويمكنك التبديل بين تخطيطاتها عبر زر الكرة الأرضية.
+              {t(
+                'يدعم الكيبورد لغتين فقط (العربية والإنجليزية) ويتعرّف عليهما معاً أثناء الكتابة أو السحب.',
+                'Supports Arabic and English simultaneously while typing or swiping, with instant switching via the globe key.'
+              )}
             </p>
           </section>
 
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              اللغات المتاحة ({settings.enabledLanguages.length} من {Object.keys(LANGUAGE_META).length} مفعّلة)
+              {t(
+                `اللغات المتاحة (${settings.enabledLanguages.length} من ${Object.keys(LANGUAGE_META).length} مفعّلة)`,
+                `Available Languages (${settings.enabledLanguages.length} of ${Object.keys(LANGUAGE_META).length} active)`
+              )}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               {(Object.keys(LANGUAGE_META) as LanguageCode[]).map((code, idx, arr) => {
@@ -937,13 +1024,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     key={code}
                     type="button"
                     onClick={() => toggleLanguage(code)}
-                    className={`flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03] ${
+                    className={`flex min-h-[48px] w-full items-center justify-between px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03] ${
                       idx < arr.length - 1 ? 'border-b border-[var(--kb-separator)]' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="text-[16px] font-medium text-black dark:text-white">
-                        {meta.nameAr}
+                        {isEn ? (code === 'ar' ? 'Arabic' : 'English') : meta.nameAr}
                       </span>
                       <span className="text-[13px] text-[var(--kb-secondary-label)]">
                         {meta.nativeName}
@@ -966,12 +1053,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'clipboard_shortcuts') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="الحافظة والاختصارات" />
+        <SubHeader title={t('الحافظة والاختصارات', 'Clipboard & Shortcuts')} />
         <div className="space-y-6 px-4 pt-5">
           {/* Clipboard Section */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الحافظة الذكية
+              {t('الحافظة الذكية', 'Smart Clipboard')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -979,18 +1066,18 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   <SettingsIconBadge color="#FF9500">
                     <ClipboardList className="h-4 w-4" />
                   </SettingsIconBadge>
-                  <span className="text-[16px]">حفظ سجل الحافظة</span>
+                  <span className="text-[16px]">{t('حفظ سجل الحافظة', 'Save Clipboard History')}</span>
                 </div>
                 <ToggleSwitch
                   checked={settings.clipboardHistoryEnabled}
                   onChange={(val) => onUpdateSettings('clipboardHistoryEnabled', val)}
-                  ariaLabel="حفظ سجل الحافظة"
+                  ariaLabel={t('حفظ سجل الحافظة', 'Save Clipboard History')}
                 />
               </div>
 
               {clipboardItems.length === 0 ? (
                 <div className="px-4 py-5 text-center text-[14px] text-[var(--kb-secondary-label)]">
-                  لا توجد عناصر منسوخة حالياً.
+                  {t('لا توجد عناصر منسوخة حالياً.', 'No copied items yet.')}
                 </div>
               ) : (
                 clipboardItems.map((item, idx) => (
@@ -1005,7 +1092,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                       type="button"
                       onClick={() => onDeleteClipboardItem(item.id)}
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#8E8E93] hover:text-[#FF3B30]"
-                      aria-label="حذف"
+                      aria-label={t('حذف', 'Delete')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1019,7 +1106,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   onClick={onClearClipboard}
                   className="flex min-h-[44px] w-full items-center justify-center border-t border-[var(--kb-separator)] text-[15px] font-medium text-[#FF3B30]"
                 >
-                  إفراغ الحافظة بالكامل
+                  {t('إفراغ الحافظة بالكامل', 'Clear All Clipboard')}
                 </button>
               )}
             </div>
@@ -1028,27 +1115,27 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Add Shortcut */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              إضافة اختصار نصي جديد
+              {t('إضافة اختصار نصي جديد', 'Add New Text Shortcut')}
             </h3>
             <form onSubmit={handleShortcutSubmit} className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
               <div className="flex items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5">
-                <label className="w-24 text-[15px]">العبارة الكاملة</label>
+                <label className="w-24 text-[15px]">{t('العبارة الكاملة', 'Phrase')}</label>
                 <input
                   type="text"
                   value={newReplacement}
                   onChange={(e) => setNewReplacement(e.target.value)}
-                  placeholder="مثال: السلام عليكم ورحمة الله"
-                  className="flex-1 bg-transparent text-left text-[15px] placeholder:text-[#8E8E93] focus:outline-none"
+                  placeholder={t('مثال: السلام عليكم ورحمة الله', 'e.g. On my way!')}
+                  className="flex-1 bg-transparent text-end text-[15px] placeholder:text-[#8E8E93] focus:outline-none"
                 />
               </div>
               <div className="flex items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5">
-                <label className="w-24 text-[15px]">الاختصار</label>
+                <label className="w-24 text-[15px]">{t('الاختصار', 'Shortcut')}</label>
                 <input
                   type="text"
                   value={newTrigger}
                   onChange={(e) => setNewTrigger(e.target.value)}
-                  placeholder="مثال: سل"
-                  className="flex-1 bg-transparent text-left text-[15px] placeholder:text-[#8E8E93] focus:outline-none"
+                  placeholder={t('مثال: سل', 'e.g. omw')}
+                  className="flex-1 bg-transparent text-end text-[15px] placeholder:text-[#8E8E93] focus:outline-none"
                 />
               </div>
               <button
@@ -1057,7 +1144,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 text-[16px] font-medium text-[#007AFF] disabled:opacity-40 dark:text-[#0A84FF]"
               >
                 <Plus className="h-4 w-4" />
-                <span>إضافة الاختصار</span>
+                <span>{t('إضافة الاختصار', 'Add Shortcut')}</span>
               </button>
             </form>
           </section>
@@ -1065,12 +1152,12 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
           {/* Saved Shortcuts */}
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              الاختصارات المحفوظة ({shortcuts.length})
+              {t(`الاختصارات المحفوظة (${shortcuts.length})`, `Saved Shortcuts (${shortcuts.length})`)}
             </h3>
             <div className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
               {shortcuts.length === 0 ? (
                 <div className="px-4 py-6 text-center text-[14px] text-[var(--kb-secondary-label)]">
-                  لا توجد اختصارات محفوظة.
+                  {t('لا توجد اختصارات محفوظة.', 'No saved shortcuts.')}
                 </div>
               ) : (
                 shortcuts.map((sc, idx) => (
@@ -1090,7 +1177,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                       type="button"
                       onClick={() => onDeleteShortcut(sc.id)}
                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#FF3B30] hover:bg-[#FF3B30]/10"
-                      aria-label={`حذف ${sc.trigger}`}
+                      aria-label={t(`حذف ${sc.trigger}`, `Delete ${sc.trigger}`)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -1108,7 +1195,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'privacy') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="الخصوصية والأمان" />
+        <SubHeader title={t('الخصوصية والأمان', 'Privacy & Security')} />
         <div className="space-y-6 px-4 pt-5">
           <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
             <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2">
@@ -1116,12 +1203,14 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 <SettingsIconBadge color="#34C759">
                   <Shield className="h-4 w-4" />
                 </SettingsIconBadge>
-                <span className="text-[16px]">معالجة محلية على الجهاز فقط</span>
+                <span className="text-[16px]">
+                  {t('معالجة محلية على الجهاز فقط', 'On-Device Local Processing')}
+                </span>
               </div>
               <ToggleSwitch
                 checked={settings.localProcessingOnly}
                 onChange={(val) => onUpdateSettings('localProcessingOnly', val)}
-                ariaLabel="معالجة محلية"
+                ariaLabel={t('معالجة محلية', 'On-Device Processing')}
               />
             </div>
 
@@ -1130,12 +1219,14 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 <SettingsIconBadge color="#636366">
                   <EyeOff className="h-4 w-4" />
                 </SettingsIconBadge>
-                <span className="text-[16px]">وضع التصفح الخاص (إيقاف التعلّم)</span>
+                <span className="text-[16px]">
+                  {t('وضع التصفح الخاص (إيقاف التعلّم)', 'Incognito Mode')}
+                </span>
               </div>
               <ToggleSwitch
                 checked={settings.incognitoMode}
                 onChange={(val) => onUpdateSettings('incognitoMode', val)}
-                ariaLabel="وضع التصفح الخاص"
+                ariaLabel={t('وضع التصفح الخاص', 'Incognito Mode')}
               />
             </div>
 
@@ -1144,12 +1235,14 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 <SettingsIconBadge color="#007AFF">
                   <Lock className="h-4 w-4" />
                 </SettingsIconBadge>
-                <span className="text-[16px]">حماية حقول كلمات المرور</span>
+                <span className="text-[16px]">
+                  {t('حماية حقول كلمات المرور', 'Protect Password Fields')}
+                </span>
               </div>
               <ToggleSwitch
                 checked={settings.excludeSensitiveFields}
                 onChange={(val) => onUpdateSettings('excludeSensitiveFields', val)}
-                ariaLabel="حماية حقول كلمات المرور"
+                ariaLabel={t('حماية حقول كلمات المرور', 'Protect Password Fields')}
               />
             </div>
 
@@ -1157,17 +1250,19 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-right text-[#FF3B30] transition-colors hover:bg-[#FF3B30]/5"
+                className="flex min-h-[48px] w-full items-center gap-3 px-4 py-2 text-start text-[#FF3B30] transition-colors hover:bg-[#FF3B30]/5"
               >
                 <SettingsIconBadge color="#8E8E93">
                   <RotateCcw className="h-4 w-4" />
                 </SettingsIconBadge>
-                <span className="text-[16px]">استعادة الإعدادات الافتراضية</span>
+                <span className="text-[16px]">
+                  {t('استعادة الإعدادات الافتراضية', 'Reset All Settings')}
+                </span>
               </button>
             ) : (
               <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <span className="text-[14px] font-medium text-[#FF3B30]">
-                  تأكيد الاستعادة؟
+                  {t('تأكيد الاستعادة؟', 'Confirm reset?')}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -1175,7 +1270,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     onClick={() => setConfirmReset(false)}
                     className="rounded-lg bg-black/5 px-3 py-1.5 text-[13px] font-medium dark:bg-white/10"
                   >
-                    إلغاء
+                    {t('إلغاء', 'Cancel')}
                   </button>
                   <button
                     type="button"
@@ -1185,14 +1280,17 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                     }}
                     className="rounded-lg bg-[#FF3B30] px-3 py-1.5 text-[13px] font-medium text-white"
                   >
-                    استعادة
+                    {t('استعادة', 'Reset')}
                   </button>
                 </div>
               </div>
             )}
           </div>
           <p className="px-4 text-[12.5px] leading-relaxed text-[var(--kb-secondary-label)]">
-            تبقى جميع بيانات الكتابة وسجل الحافظة مخزنة محلياً على جهازك فقط.
+            {t(
+              'تبقى جميع بيانات الكتابة وسجل الحافظة مخزنة محلياً على جهازك فقط.',
+              'All typing data and clipboard history remain stored locally on your device only.'
+            )}
           </p>
         </div>
       </div>
@@ -1203,7 +1301,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   if (page === 'troubleshoot') {
     return (
       <div className="flex flex-col pb-12">
-        <SubHeader title="حل المشاكل والتشخيص" />
+        <SubHeader title={t('حل المشاكل والتشخيص', 'Troubleshooting')} />
         <div className="space-y-6 px-4 pt-5">
           {diagStatus && (
             <div className="flex items-center gap-2.5 rounded-[12px] bg-[#34C759]/12 px-4 py-3 text-[14px] font-medium text-[#248A3D] dark:text-[#30D158]">
@@ -1214,7 +1312,7 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
 
           <section>
             <h3 className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-              أدوات الإصلاح السريع
+              {t('أدوات الإصلاح السريع', 'Quick Fix Tools')}
             </h3>
             <div className="rounded-[12px] bg-[var(--kb-card-bg)]">
               <button
@@ -1226,19 +1324,23 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   triggerHapticFeedback(true, 'medium');
                   setDiagStatus(
                     ok
-                      ? 'تم تفعيل محرك الصوت والاهتزاز بنجاح.'
-                      : 'المتصفح لا يدعم Web Audio، تحقق من إعدادات الصوت.'
+                      ? t('تم تفعيل محرك الصوت والاهتزاز بنجاح.', 'Audio & haptic engine activated.')
+                      : t('المتصفح لا يدعم Web Audio، تحقق من إعدادات الصوت.', 'Web Audio not supported in this browser.')
                   );
                 }}
-                className="flex min-h-[50px] w-full items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5 text-right hover:bg-black/[0.02]"
+                className="flex min-h-[50px] w-full items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5 text-start hover:bg-black/[0.02]"
               >
                 <div>
-                  <div className="text-[16px] font-medium">إصلاح واختبار الصوت والاهتزاز</div>
+                  <div className="text-[16px] font-medium">
+                    {t('إصلاح واختبار الصوت والاهتزاز', 'Test & Fix Sound & Haptics')}
+                  </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    يفك حظر الصوت التلقائي ويصدر نغمة اختبار
+                    {t('يفك حظر الصوت التلقائي ويصدر نغمة اختبار', 'Unlocks Web Audio and plays a test click')}
                   </div>
                 </div>
-                <span className="text-[14px] font-medium text-[#007AFF]">اختبار</span>
+                <span className="text-[14px] font-medium text-[#007AFF]">
+                  {t('اختبار', 'Test')}
+                </span>
               </button>
 
               <button
@@ -1246,17 +1348,26 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 onClick={() => {
                   onClearLearnedWords();
                   onUpdateSettings('smartAutocorrect', true);
-                  setDiagStatus('تمت إعادة معايرة قاموس التصحيح التلقائي وإزالة الكلمات الخاطئة.');
+                  setDiagStatus(
+                    t(
+                      'تمت إعادة معايرة قاموس التصحيح التلقائي وإزالة الكلمات الخاطئة.',
+                      'Autocorrect dictionary recalibrated.'
+                    )
+                  );
                 }}
-                className="flex min-h-[50px] w-full items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5 text-right hover:bg-black/[0.02]"
+                className="flex min-h-[50px] w-full items-center justify-between border-b border-[var(--kb-separator)] px-4 py-2.5 text-start hover:bg-black/[0.02]"
               >
                 <div>
-                  <div className="text-[16px] font-medium">إصلاح التصحيح التلقائي الخاطئ</div>
+                  <div className="text-[16px] font-medium">
+                    {t('إصلاح التصحيح التلقائي الخاطئ', 'Fix Incorrect Autocorrect')}
+                  </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    ينظف الكلمات المحفوظة ويعيد ضبط دقة الاقتراحات
+                    {t('ينظف الكلمات المحفوظة ويعيد ضبط دقة الاقتراحات', 'Clears saved corrections and resets prediction accuracy')}
                   </div>
                 </div>
-                <span className="text-[14px] font-medium text-[#007AFF]">إصلاح</span>
+                <span className="text-[14px] font-medium text-[#007AFF]">
+                  {t('إصلاح', 'Fix')}
+                </span>
               </button>
 
               <button
@@ -1265,17 +1376,26 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                   onUpdateSettings('oneHandedMode', 'off');
                   onUpdateSettings('customHeightScale', 1.0);
                   onUpdateSettings('heightPreset', 'standard');
-                  setDiagStatus('تمت إعادة حجم الكيبورد وموضعه للوضع القياسي الكامل.');
+                  setDiagStatus(
+                    t(
+                      'تمت إعادة حجم الكيبورد وموضعه للوضع القياسي الكامل.',
+                      'Keyboard size and alignment restored to standard 100%.'
+                    )
+                  );
                 }}
-                className="flex min-h-[50px] w-full items-center justify-between px-4 py-2.5 text-right hover:bg-black/[0.02]"
+                className="flex min-h-[50px] w-full items-center justify-between px-4 py-2.5 text-start hover:bg-black/[0.02]"
               >
                 <div>
-                  <div className="text-[16px] font-medium">إصلاح انزياح أو صغر الكيبورد</div>
+                  <div className="text-[16px] font-medium">
+                    {t('إصلاح انزياح أو صغر الكيبورد', 'Reset Keyboard Alignment & Scale')}
+                  </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    يعيد الكيبورد للعرض الكامل والارتفاع الطبيعي 100%
+                    {t('يعيد الكيبورد للعرض الكامل والارتفاع الطبيعي 100%', 'Restores full width and 100% standard height')}
                   </div>
                 </div>
-                <span className="text-[14px] font-medium text-[#007AFF]">ضبط</span>
+                <span className="text-[14px] font-medium text-[#007AFF]">
+                  {t('ضبط', 'Reset')}
+                </span>
               </button>
             </div>
           </section>
@@ -1287,41 +1407,99 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
   // ROOT SETTINGS CATEGORY MENU
   return (
     <div className="flex flex-col pb-12">
-      <header className="sticky top-0 z-20 border-b border-[var(--kb-separator)] bg-[#F2F2F7]/90 px-4 pt-4 pb-3 backdrop-blur-xl dark:bg-black/90">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-20 border-b border-[var(--kb-separator)] bg-[#F2F2F7]/90 px-3.5 pt-3.5 pb-3 backdrop-blur-xl sm:px-4 dark:bg-black/90">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             {!iconError ? (
               <img
                 src="/src/assets/images/open_keybord_logo_1796469307434.jpg"
-                alt="شعار Open-Keybord"
+                alt="Open-Keybord"
                 referrerPolicy="no-referrer"
                 onError={() => setIconError(true)}
-                className="h-12 w-12 shrink-0 rounded-[14px] object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
+                className="h-10 w-10 shrink-0 rounded-[12px] object-cover shadow-xs ring-1 ring-black/10 sm:h-12 sm:w-12 sm:rounded-[14px] dark:ring-white/15"
               />
             ) : (
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-[#007AFF] text-white shadow-xs">
-                <Keyboard className="h-6 w-6" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#007AFF] text-white shadow-xs sm:h-12 sm:w-12 sm:rounded-[14px]">
+                <Keyboard className="h-5 w-5 sm:h-6 sm:w-6" />
               </div>
             )}
-            <div dir="ltr" className="flex items-baseline gap-2">
-              <h1 className="text-left text-[24px] font-bold tracking-tight text-black dark:text-white sm:text-[28px]">
+            <div dir="ltr" className="flex items-baseline gap-1.5 sm:gap-2">
+              <h1 className="text-left text-[20px] font-bold tracking-tight text-black dark:text-white sm:text-[26px]">
                 Open-Keybord
               </h1>
-              <span className="text-[14px] font-semibold tabular-nums text-[var(--kb-secondary-label)]">
+              <span className="text-[13px] font-semibold tabular-nums text-[var(--kb-secondary-label)] sm:text-[14px]">
                 {APP_VERSION}
               </span>
             </div>
           </div>
-          {onOpenMobileKeyboard && (
-            <button
-              type="button"
-              onClick={onOpenMobileKeyboard}
-              className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-[14px] font-medium text-white shadow-xs transition-transform active:scale-95 lg:hidden dark:bg-[#0A84FF]"
-            >
-              <Keyboard className="h-4 w-4" />
-              <span>تجربة الكيبورد</span>
-            </button>
-          )}
+
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Language Switcher ("تغيير اللغة") with ONLY Arabic & English */}
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-haspopup="menu"
+                aria-expanded={langMenuOpen}
+                aria-label={t('تغيير اللغة', 'Change Language')}
+                className="flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--kb-separator)] bg-[var(--kb-card-bg)] px-3 py-1.5 text-[13px] font-medium text-black shadow-2xs transition-colors hover:bg-black/5 active:scale-95 dark:text-white dark:hover:bg-white/10"
+              >
+                <Globe className="h-4 w-4 text-[#007AFF] dark:text-[#0A84FF]" />
+                <span>{t('تغيير اللغة', 'Change Language')}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-[#8E8E93] transition-transform ${
+                    langMenuOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {langMenuOpen && (
+                <div
+                  role="menu"
+                  className="rtl:left-0 ltr:right-0 absolute top-full z-50 mt-1.5 min-w-[180px] overflow-hidden rounded-[14px] border border-black/10 bg-white/95 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-white/15 dark:bg-[#2C2C2E]/95"
+                >
+                  {(['ar', 'en'] as LanguageCode[]).map((code) => {
+                    const selected = settings.appLanguage === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          onSwitchLanguage(code);
+                          setLangMenuOpen(false);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 text-start text-[14.5px] text-black transition-colors hover:bg-[#007AFF]/10 dark:text-white dark:hover:bg-white/10"
+                      >
+                        <div className="flex flex-col">
+                          <span className={selected ? 'font-semibold' : 'font-normal'}>
+                            {code === 'ar' ? 'العربية' : 'English'}
+                          </span>
+                          <span className="text-[11.5px] text-[var(--kb-secondary-label)]">
+                            {code === 'ar' ? 'Arabic' : 'الإنجليزية'}
+                          </span>
+                        </div>
+                        {selected && (
+                          <Check className="h-4 w-4 shrink-0 text-[#007AFF] dark:text-[#0A84FF]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {onOpenMobileKeyboard && (
+              <button
+                type="button"
+                onClick={onOpenMobileKeyboard}
+                className="flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#007AFF] px-3.5 py-1.5 text-[13px] font-medium text-white shadow-xs transition-transform active:scale-95 lg:hidden dark:bg-[#0A84FF]"
+              >
+                <Keyboard className="h-4 w-4" />
+                <span>{t('تجربة الكيبورد', 'Try Keyboard')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -1329,13 +1507,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
         {/* Category Group 1: المظهر واللغات */}
         <section>
           <p className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-            التخصيص واللغات
+            {t('التخصيص واللغات', 'Appearance & Languages')}
           </p>
           <div className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
             <button
               type="button"
               onClick={() => setPage('appearance')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#5856D6">
@@ -1343,20 +1521,21 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    المظهر وأشكال الكيبورد
+                    {t('المظهر وأشكال الكيبورد', 'Appearance & Keyboard Styles')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    {currentStyleMeta.nameAr} · {currentThemeMeta.nameAr}
+                    {isEn ? STYLE_EN_META[currentStyleMeta.id].name : currentStyleMeta.nameAr} ·{' '}
+                    {isEn ? THEME_EN_NAMES[currentThemeMeta.id] : currentThemeMeta.nameAr}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={() => setPage('languages')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#007AFF">
@@ -1364,14 +1543,20 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    اللغات والتخطيطات
+                    {t('اللغات والتخطيطات', 'Languages & Layouts')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)] tabular-nums">
-                    مفعّل {settings.enabledLanguages.length === 1 ? 'لغة واحدة' : 'لغتين'} · الأساسية {LANGUAGE_META[settings.primaryLanguage]?.nameAr || 'العربية'}
+                    {isEn
+                      ? `${settings.enabledLanguages.length === 1 ? '1 language' : '2 languages'} active · Primary: ${
+                          settings.primaryLanguage === 'ar' ? 'Arabic' : 'English'
+                        }`
+                      : `مفعّل ${settings.enabledLanguages.length === 1 ? 'لغة واحدة' : 'لغتين'} · الأساسية ${
+                          LANGUAGE_META[settings.primaryLanguage]?.nameAr || 'العربية'
+                        }`}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </section>
@@ -1379,13 +1564,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
         {/* Category Group 2: الكتابة والحافظة */}
         <section>
           <p className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-            الكتابة والإنتاجية
+            {t('الكتابة والإنتاجية', 'Typing & Productivity')}
           </p>
           <div className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
             <button
               type="button"
               onClick={() => setPage('typing')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#34C759">
@@ -1393,20 +1578,23 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    الكتابة والتصحيح الذكي
+                    {t('الكتابة والتصحيح الذكي', 'Typing & Smart Correction')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    التصحيح التلقائي، السحب، الإملاء، الصوت والاهتزاز
+                    {t(
+                      'التصحيح التلقائي، السحب، الإملاء، الصوت والاهتزاز',
+                      'Autocorrect, swipe, dictation, sound & haptics'
+                    )}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={() => setPage('clipboard_shortcuts')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#FF9500">
@@ -1414,14 +1602,16 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    الحافظة والاختصارات النصية
+                    {t('الحافظة والاختصارات النصية', 'Clipboard & Text Shortcuts')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)] tabular-nums">
-                    {clipboardItems.length} بالحافظة · {shortcuts.length} اختصار نصي
+                    {isEn
+                      ? `${clipboardItems.length} clipboard · ${shortcuts.length} shortcuts`
+                      : `${clipboardItems.length} بالحافظة · ${shortcuts.length} اختصار نصي`}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </section>
@@ -1429,13 +1619,13 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
         {/* Category Group 3: الخصوصية وحل المشاكل */}
         <section>
           <p className="mb-2 px-4 text-[13px] font-medium text-[var(--kb-secondary-label)]">
-            الأمان والدعم
+            {t('الأمان والدعم', 'Security & Support')}
           </p>
           <div className="overflow-hidden rounded-[12px] bg-[var(--kb-card-bg)]">
             <button
               type="button"
               onClick={() => setPage('privacy')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 border-b border-[var(--kb-separator)] px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#636366">
@@ -1443,20 +1633,22 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    الخصوصية والأمان
+                    {t('الخصوصية والأمان', 'Privacy & Security')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    {settings.incognitoMode ? 'وضع التصفح الخاص نشط' : 'التحكم بالبيانات والخصوصية'}
+                    {settings.incognitoMode
+                      ? t('وضع التصفح الخاص نشط', 'Incognito mode active')
+                      : t('التحكم بالبيانات والخصوصية', 'Manage data & privacy')}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
 
             <button
               type="button"
               onClick={() => setPage('troubleshoot')}
-              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-right transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-2.5 text-start transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
             >
               <div className="flex items-center gap-3">
                 <SettingsIconBadge color="#FF3B30">
@@ -1464,14 +1656,17 @@ export const KeyboardSettingsView: React.FC<KeyboardSettingsViewProps> = ({
                 </SettingsIconBadge>
                 <div>
                   <div className="text-[16px] font-medium text-black dark:text-white">
-                    حل المشاكل والتشخيص
+                    {t('حل المشاكل والتشخيص', 'Troubleshooting & Diagnostics')}
                   </div>
                   <div className="text-[12.5px] text-[var(--kb-secondary-label)]">
-                    فحص الصوت، الميكروفون، وإصلاح الأخطاء
+                    {t(
+                      'فحص الصوت، الميكروفون، وإصلاح الأخطاء',
+                      'Test sound, autocorrect & layout alignment'
+                    )}
                   </div>
                 </div>
               </div>
-              <ChevronLeft className="h-4 w-4 shrink-0 text-[#8E8E93]" />
+              <ChevronLeft className={`h-4 w-4 shrink-0 text-[#8E8E93] ${isEn ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </section>

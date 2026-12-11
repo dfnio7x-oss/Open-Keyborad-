@@ -25,7 +25,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
     >
       <span
         className={`pointer-events-none inline-block h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          checked ? '-translate-x-[20px]' : 'translate-x-0'
+          checked ? 'rtl:-translate-x-[20px] ltr:translate-x-[20px]' : 'translate-x-0'
         }`}
       />
     </button>
@@ -75,7 +75,7 @@ export function SettingsDropdown<T extends string>({
   const current = options.find((o) => o.value === value) || options[0];
 
   return (
-    <div ref={containerRef} className="relative inline-block text-right">
+    <div ref={containerRef} className="relative inline-block text-start">
       <button
         type="button"
         aria-label={ariaLabel}
@@ -98,7 +98,7 @@ export function SettingsDropdown<T extends string>({
       {open && (
         <div
           role="menu"
-          className="absolute left-0 top-full z-50 mt-1.5 min-w-[215px] overflow-hidden rounded-[14px] border border-black/8 bg-white/95 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#2C2C2E]/95"
+          className="rtl:left-0 ltr:right-0 absolute top-full z-50 mt-1.5 min-w-[215px] overflow-hidden rounded-[14px] border border-black/8 bg-white/95 p-1 shadow-[0_12px_36px_rgba(0,0,0,0.16)] backdrop-blur-xl dark:border-white/12 dark:bg-[#2C2C2E]/95"
         >
           {options.map((opt) => {
             const selected = opt.value === value;
@@ -111,7 +111,7 @@ export function SettingsDropdown<T extends string>({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 text-right text-[15px] text-black transition-colors hover:bg-[#007AFF]/10 active:bg-[#007AFF]/15 dark:text-white dark:hover:bg-white/10"
+                className="flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 text-start text-[15px] text-black transition-colors hover:bg-[#007AFF]/10 active:bg-[#007AFF]/15 dark:text-white dark:hover:bg-white/10"
               >
                 <div className="flex items-center gap-2.5 truncate">
                   {opt.swatch && (

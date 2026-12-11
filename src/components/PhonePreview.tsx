@@ -53,6 +53,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
   customBgMedia = null,
   onCloseMobile,
 }) => {
+  const isEn = settings.appLanguage === 'en';
   const [draft, setDraft] = useState('');
   const [messages, setMessages] = useState<SentMessage[]>([
     {
@@ -146,16 +147,22 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
               type="button"
               onClick={onCloseMobile}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-black/5 dark:bg-white/10"
-              aria-label="إغلاق المعاينة"
+              aria-label={isEn ? 'Close preview' : 'إغلاق المعاينة'}
             >
               <X className="h-4 w-4" />
             </button>
           )}
           <div>
-            <div className="text-[14px] font-semibold leading-tight">Open-Keybord · تجربة مباشرة</div>
+            <div className="text-[14px] font-semibold leading-tight">
+              {isEn ? 'Open-Keybord · Live Preview' : 'Open-Keybord · تجربة مباشرة'}
+            </div>
             <div className="text-[11px] opacity-60">
               {settings.simultaneousMultilingual && settings.enabledLanguages.length > 1
-                ? 'وضع تعدد اللغات نشط (عربي + إنجليزي)'
+                ? isEn
+                  ? 'Bilingual mode active (Arabic + English)'
+                  : 'وضع تعدد اللغات نشط (عربي + إنجليزي)'
+                : isEn
+                ? 'Live preview'
                 : 'معاينة فورية'}
             </div>
           </div>
@@ -165,7 +172,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
           <button
             type="button"
             onClick={() => setIsSensitiveField((prev) => !prev)}
-            title="تبديل وضع حقل كلمة المرور لاختبار الخصوصية"
+            title={isEn ? 'Toggle password field mode' : 'تبديل وضع حقل كلمة المرور لاختبار الخصوصية'}
             className={`flex h-8 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
               isSensitiveField
                 ? 'bg-[#FF9500]/15 text-[#FF9500]'
@@ -177,15 +184,23 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
             ) : (
               <LockOpen className="h-3.5 w-3.5" />
             )}
-            <span>{isSensitiveField ? 'حقل سري' : 'نص عادي'}</span>
+            <span>
+              {isSensitiveField
+                ? isEn
+                  ? 'Sensitive'
+                  : 'حقل سري'
+                : isEn
+                ? 'Standard'
+                : 'نص عادي'}
+            </span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyDraft}
-            title="نسخ النص إلى الحافظة"
+            title={isEn ? 'Copy text to clipboard' : 'نسخ النص إلى الحافظة'}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-black/5 opacity-80 hover:opacity-100 dark:bg-white/10"
-            aria-label="نسخ إلى الحافظة"
+            aria-label={isEn ? 'Copy to clipboard' : 'نسخ إلى الحافظة'}
           >
             <Copy className="h-3.5 w-3.5" />
           </button>
@@ -194,9 +209,9 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
             <button
               type="button"
               onClick={() => setDraft('')}
-              title="مسح النص"
+              title={isEn ? 'Clear text' : 'مسح النص'}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-black/5 opacity-80 hover:opacity-100 dark:bg-white/10"
-              aria-label="مسح النص"
+              aria-label={isEn ? 'Clear text' : 'مسح النص'}
             >
               <Eraser className="h-3.5 w-3.5" />
             </button>
@@ -212,7 +227,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
       >
         {copiedNotice && (
           <div className="self-center rounded-full bg-black/75 px-3 py-1 text-[11px] text-white dark:bg-white/20">
-            تم النسخ وحفظه في الحافظة
+            {isEn ? 'Copied & saved to clipboard' : 'تم النسخ وحفظه في الحافظة'}
           </div>
         )}
         {messages.map((msg) => (
@@ -227,8 +242,8 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
             <button
               type="button"
               onClick={() => copyValueToClipboard(msg.text)}
-              title="نسخ هذه الرسالة للحافظة"
-              aria-label="نسخ الرسالة"
+              title={isEn ? 'Copy message to clipboard' : 'نسخ هذه الرسالة للحافظة'}
+              aria-label={isEn ? 'Copy message' : 'نسخ الرسالة'}
               className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/6 text-current opacity-65 transition-opacity hover:opacity-100 dark:bg-white/10"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -259,7 +274,11 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
             onCut={handleInputCopyOrCut}
             placeholder={
               isSensitiveField
-                ? 'حقل كلمة مرور محمي...'
+                ? isEn
+                  ? 'Protected password field...'
+                  : 'حقل كلمة مرور محمي...'
+                : isEn
+                ? 'Type or swipe on keyboard...'
                 : 'اكتب أو اسحب على الكيبورد...'
             }
             className="w-full bg-transparent text-[15px] placeholder:opacity-45 focus:outline-none"
@@ -269,7 +288,7 @@ export const PhonePreview: React.FC<PhonePreviewProps> = React.memo(({
           type="button"
           onClick={handleSend}
           disabled={!draft.trim()}
-          aria-label="إرسال"
+          aria-label={isEn ? 'Send' : 'إرسال'}
           style={{
             backgroundColor: draft.trim()
               ? chatAccent

@@ -78,6 +78,7 @@ export interface EmojiEntry {
 }
 
 export interface KeyboardSettings {
+  appLanguage: LanguageCode;
   appColorMode: AppColorMode;
   keyboardStyle: KeyboardStyleId;
   themeId: KeyboardThemeId;
